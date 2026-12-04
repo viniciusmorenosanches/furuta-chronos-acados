@@ -1,0 +1,14 @@
+\begin{tabular}{lcccccc}
+\hline
+ & \texttt{CHRONOS frozen} & \texttt{CHRONOS warm-start} & \texttt{CHRONOS Taylor} & \texttt{CHRONOS iterative} & \texttt{acados RTI} & \texttt{acados SQP5} \\
+\hline
+Runs that balanced & 5/16 & 16/16 & 16/16 & 16/16 & 16/16 & 16/16 \\
+Swing-up time [s] & 2.98 & 1.97 & 1.89 & 1.52 & 2.07 & 1.78 \\
+Upright [\%] & 11 & 94 & 94 & 95 & 93 & 94 \\
+RMS of $\theta_2$ in upright [$^\circ$] & 0.17 & 1.16 & 1.75 & 1.34 & 2.04 & 1.89 \\
+$\bar t_c$ / $\tilde t_c$ / $t_{c,99}$ / $\max t_c$ [ms] & 0.90 / 1.00 / 1.88 / 5.69 & 0.30 / 0.15 / 1.56 / 3.13 & 0.30 / 0.15 / 1.55 / 4.90 & 0.49 / 0.15 / 5.43 / 8.00 & 0.61 / 0.44 / 3.35 / 10.52 & 2.44 / 2.15 / 8.57 / 14.29 \\
+Samples with $t_c > T_s$ [\%] & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 \\
+Outer iterations per sample (mean) & 1.00 & 1.00 & 1.00 & 1.52 & 1.03 & 5.00 \\
+Inner iterations per sample (mean) & 65.9 & 23.3 & 22.9 & 38.4 & 14.7 & 57.9 \\
+\hline
+\end{tabular}
