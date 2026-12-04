@@ -1,0 +1,10 @@
+Runs filmed by the user (04/12), for the video with synced curves. Time in the file name = when the run was started (HHMMSS);
+the run itself begins a few seconds later, after the homing. Sync the video by the impulse at t = 0 (arm starts to move).
+r04_acados_pc_113425.mat
+r04_esp32_113458.mat
+r04_chronos_pc6_113532.mat
+(if the filming also covered the run that started at ~11:36, it is r04_chronos_pc_*.mat, CHRONOS PC N40)
+second filmed set (~11:43-11:45):
+r08_acados_pc_114338.mat
+r08_esp32_114411.mat
+r08_chronos_pc6_114445.mat

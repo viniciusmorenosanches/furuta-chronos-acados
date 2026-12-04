@@ -1,0 +1,4 @@
+round,arm,file,capture_s,upright_pct,rms_t2_deg,falls,tc_mean_ms,tc_max_ms,samples,time
+1,esp32,,,,,,,,,125630
+1,esp32,r01_esp32_125728.mat,0.600,76.2,4.422,13,10.812,18.176,1500,125728
+1,esp32,r01_esp32_125901.mat,0.600,84.9,3.469,8,9.798,18.171,1500,125901
