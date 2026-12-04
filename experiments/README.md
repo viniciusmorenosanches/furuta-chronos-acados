@@ -64,7 +64,12 @@ the video). `data/test*` are the preliminary runs of the same day (firmware sett
    `results/`), `results/exp_table.tex` and `results/exp_summary.md`.
 6. Video: `python experiments/make_video.py --video {1,2,3}` syncs the phone videos in `video/` with the runs (by the
    frame where the pendulum passes horizontal) and draws the curves; `python experiments/make_film.py` adds the title
-   cards and the paper figures. The phone videos are not in git (too large).
+   cards and the paper figures. The phone videos are not in git (too large): ask for `primeiro_video.mp4`,
+   `segundo_video.mp4` and `perturbacao.mp4` and put them in `video/`. Python packages:
+   `pip install numpy scipy matplotlib opencv-python imageio-ffmpeg pillow pymupdf`. `make_film.py` uses the Segoe UI
+   fonts of Windows and the paper figures in `paper/LPVS27_Furuta_CHRONOS/img` (paths at the top of the script).
+   The sync of a new video is the `SYNC` table of `make_video.py`: video file, run file and the frame where the
+   pendulum passes horizontal on the way up.
 
 Data: `experiments/data/<tag>/` (one `.mat` per run and `runs.csv`, with the driver temperature at start/end).
 
