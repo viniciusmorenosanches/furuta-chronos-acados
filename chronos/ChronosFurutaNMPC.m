@@ -8,7 +8,8 @@ classdef ChronosFurutaNMPC < handle
 %
 %   The method is an input of the entry point (a single MEX serves all four).
 %   info.tc_ms: wall-clock time of the whole NMPC step (rho, ZOH, outputs and all QPs),
-%   measured around the MEX call.
+%   measured around the MEX call. info.P_norm: 2-norm of the estimated scheduling
+%   trajectory used in the last QP.
 
     properties (Constant)
         METHODS = {'frozen', 'warm-start', 'Taylor', 'iterative'}
@@ -49,17 +50,18 @@ classdef ChronosFurutaNMPC < handle
         function [u, info] = step(obj, x, ref)
             if obj.use_mex
                 t0 = tic;
-                [u, in] = chronos_furuta_mex(x, obj.u_prev, ref, obj.first, obj.method);
+                [u, in, ~, ~, P] = chronos_furuta_mex(x, obj.u_prev, ref, obj.first, obj.method);
                 tc = toc(t0);
             else
                 t0 = tic;
-                [u, in] = chronos_furuta_step(x, obj.u_prev, ref, obj.first, obj.method);
+                [u, in, ~, ~, P] = chronos_furuta_step(x, obj.u_prev, ref, obj.first, obj.method);
                 tc = toc(t0);
             end
             obj.first = false;
             obj.u_prev = u;
             info = struct('n_qp', in.n_qp, 'n_it', in.n_it, 'finite', in.finite, ...
-                          'tc_ms', 1e3*tc, 'tc_int_ms', NaN, 'status', double(~in.finite));
+                          'tc_ms', 1e3*tc, 'tc_int_ms', NaN, 'status', double(~in.finite), ...
+                          'P_norm', norm(P(:)));
         end
     end
 end

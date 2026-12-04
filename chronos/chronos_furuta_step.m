@@ -1,7 +1,7 @@
-function [u, info, U, S] = chronos_furuta_step(x, u_prev, ref, reset, method) %#codegen
+function [u, info, U, S, P] = chronos_furuta_step(x, u_prev, ref, reset, method) %#codegen
 %CHRONOS_FURUTA_STEP One step of the qLPV NMPC with CHRONOS (MATLAB Coder entry point).
 %
-%   [u, info, U, S] = CHRONOS_FURUTA_STEP(x, u_prev, ref, reset, method)
+%   [u, info, U, S, P] = CHRONOS_FURUTA_STEP(x, u_prev, ref, reset, method)
 %     x      - measured state (4x1), theta2 = 0 upright
 %     u_prev - virtual torque applied at the previous sample
 %     ref    - reference (4x1), constant over the horizon (also the terminal one)
@@ -23,6 +23,7 @@ function [u, info, U, S] = chronos_furuta_step(x, u_prev, ref, reset, method) %#
 %     u      - saturated virtual torque (0 if the solution is not finite)
 %     info   - n_qp (QPs), n_it (summed Newton iterations), dP (iterative only), finite
 %     U, S   - prediction: U (1xN) and S (4xN), S(:,k) = x(k|k)
+%     P      - scheduling trajectory used in the last QP (8xN), P(:,j) = rho(k+j-1|k)
 %
 %   In every method: A_k, B_k = ZOH of the stage-averaged rho; constrained outputs
 %   [a; tau] = Cy x + Dy u at the predicted state of the stage (frozen: at the measured one);

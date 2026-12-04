@@ -17,7 +17,8 @@ function L = sim_furuta(cfg, nmpc, seed)
 %
 %   L (struct of vectors, one column per sample):
 %     t, x (4xK, as seen by the controller: theta2 = 0 upright), xr (4xK, true state),
-%     ref (theta1), u, a, n_qp, n_it, tc_ms, tc_int_ms, status, finite
+%     ref (theta1), u, a, n_qp, n_it, tc_ms, tc_int_ms, status, P_norm (CHRONOS: norm of
+%     the estimated scheduling trajectory), finite
 
 if nargin < 3, seed = 0; end
 e = cfg.scenario; pl = cfg.plant;
@@ -54,7 +55,7 @@ nmpc.reset([x(1); x(2) - C.off2; x(3); x(4)]);
 L.t = (0:K-1)*Ts;
 L.x = NaN(4,K); L.xr = NaN(4,K); L.ref = NaN(1,K); L.u = NaN(1,K); L.a = NaN(1,K);
 L.n_qp = NaN(1,K); L.n_it = NaN(1,K); L.tc_ms = NaN(1,K); L.tc_int_ms = NaN(1,K);
-L.status = NaN(1,K); L.finite = true;
+L.status = NaN(1,K); L.P_norm = NaN(1,K); L.finite = true;
 L.solver = nmpc.name; L.seed = seed;
 
 for k = 1:K
@@ -62,7 +63,7 @@ for k = 1:K
     [a, u, C, xv, ref, in] = controller_step(C, nmpc, xm, t, mc, e, Ts);
     L.x(:,k) = xv; L.xr(:,k) = P.x; L.ref(k) = ref(1); L.u(k) = u; L.a(k) = a;
     L.n_qp(k) = in.n_qp; L.n_it(k) = in.n_it; L.tc_ms(k) = in.tc_ms;
-    L.tc_int_ms(k) = in.tc_int_ms; L.status(k) = in.status;
+    L.tc_int_ms(k) = in.tc_int_ms; L.status(k) = in.status; L.P_norm(k) = in.P_norm;
     if ~in.finite
         L.finite = false;
         fprintf('  %s, seed %d: non-finite control at t = %.2f s\n', nmpc.name, seed, t);

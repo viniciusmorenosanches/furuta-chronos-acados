@@ -112,7 +112,7 @@ classdef AcadosFurutaNMPC < handle
             obj.u_prev = u;
             obj.first = false;
             info = struct('n_qp', nqp, 'n_it', nit, 'finite', fin, ...
-                          'tc_ms', 1e3*tc, 'tc_int_ms', 1e3*tint, 'status', st);
+                          'tc_ms', 1e3*tc, 'tc_int_ms', 1e3*tint, 'status', st, 'P_norm', NaN);
         end
     end
 end

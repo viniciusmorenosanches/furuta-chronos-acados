@@ -16,3 +16,11 @@ slprj/
 # raw simulation logs (large; regenerate with compare_chronos_acados)
 results/*.mat
 resultados/
+
+# python caches
+__pycache__/
+
+# raw phone videos (hundreds of MB each; kept locally)
+video/primeiro_video.mp4
+video/segundo_video.mp4
+video/perturbacao.mp4
