@@ -21,11 +21,8 @@ TERMINAL_IN lines. TraceView must be closed (or disconnected from the board): th
 import argparse, json, math, os, socket, struct, sys, threading, time, zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-for p in [os.path.join(HERE, "..", "external", "furuta_pendulum_with_chronos", "firmware", "components", "TraceKit",
-                       "tools"), r"C:\git\furuta\firmware\components\TraceKit\tools"]:
-    if os.path.exists(os.path.join(p, "btp_term.py")):
-        sys.path.insert(0, p)
-        break
+# BTP framing and handshake from TraceKit (git submodule of the firmware)
+sys.path.insert(0, os.path.join(HERE, "..", "embedded", "firmware", "components", "TraceKit", "tools"))
 import btp_term as B  # noqa: E402
 
 TYPE_TELEMETRY = 0x01

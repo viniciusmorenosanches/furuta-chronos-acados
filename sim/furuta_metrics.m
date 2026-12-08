@@ -1,5 +1,5 @@
 function M = furuta_metrics(L)
-%FURUTA_METRICS Metrics of one simulated run (same definitions as ensaio_real/graficos.py).
+%FURUTA_METRICS Metrics of one simulated run (the real runs use the same definitions).
 %
 %   M = FURUTA_METRICS(L), with L from SIM_FURUTA. theta2 is what the controller saw
 %   (0 = upright), wrapped to (-pi, pi].

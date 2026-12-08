@@ -1,16 +1,16 @@
 function make_experiment_figures(tag)
-%MAKE_EXPERIMENT_FIGURES Figures and table of the experiments on the real pendulum (Sec. 6 of the paper).
+%MAKE_EXPERIMENT_FIGURES Figures and table of the experiments on the real pendulum.
 %
 %   MAKE_EXPERIMENT_FIGURES(tag) reads experiments/data/<tag>/ (written by experiments/run_campaign.py; default:
 %   the newest folder). Runs excluded by the criteria of <tag>/exclusions.md (disturbed, not started) are not in
 %   runs.csv. Every valid run counts in the success rates: balanced (captured and held) and clean (balanced with
 %   no fall). Swing-up time, upright fraction, falls and RMS are medians over the balanced runs; t_c is over all
 %   valid runs. For each arm the representative run is its balanced run with the swing-up time closest to the
-%   arm's median. Writes, to paper/LPVS27_Furuta_CHRONOS/img (or results/), with .png previews in results/:
+%   arm's median. Writes .eps files to results/ (or to the paper's img folder, if present) and .png previews to results/:
 %     exp_states  - theta1, theta2 and u of the representative run of each arm
 %     exp_timing  - (a) t_c per sample of those runs, (b) distribution of t_c over all runs
 %     exp_temp    - swing-up time and falls against the driver temperature at the start of each run
-%   and results/exp_table.tex (Table 4) and results/exp_summary.md (all numbers, per run and per arm).
+%   and results/exp_table.tex (LaTeX table) and results/exp_summary.md (all numbers, per run and per arm).
 %   The metrics are those of the simulation (sim/furuta_metrics.m).
 
 root = setup_furuta();
@@ -99,7 +99,7 @@ if exist(ex, 'file'), s = [s, "", readlines(ex)']; end
 writelines(s, fullfile(root, 'results', 'exp_summary.md'));
 fprintf('%s\n', s(1:5+numel(arms)));
 
-%% Table 4 (LaTeX)
+%% LaTeX table
 c = @(f) strjoin(arrayfun(f, 1:numel(A), 'UniformOutput', false), ' & ');
 tex = strings(0);
 tex(end+1) = sprintf('\\begin{tabular}{l%s}', repmat('c', 1, numel(A)));

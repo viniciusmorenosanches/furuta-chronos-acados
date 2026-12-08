@@ -6,16 +6,16 @@
                                            [--esp32-common] [--esp32-set mpc.l_max=1 ...] [--auto 30] [--tag final]
     python experiments/run_campaign.py run --dry ...       (prints the plan, touches nothing)
 
-The board is driven through the local bridge of TraceView (127.0.0.1:5170, JSON lines), exactly as
-external/furuta_pendulum_with_chronos/ensaio_real/ensaio_ext.py does:
+The board is driven through the local bridge (btp_bridge.py: 127.0.0.1:5170, JSON lines), as
+embedded/ensaio_real/ensaio_ext.py does:
 
   esp32       CHRONOS embedded on the ESP32 (the controller of the firmware, float). The `controle` topic is recorded
               here, one sample per Ts (t_calc = time of the NMPC on the ESP32).
   chronos_pc  CHRONOS (C port) on this PC, through ensaio_ext.py / ext_ctl.exe (firmware in `furuta -ext` mode).
   acados_pc   acados on this PC, through ensaio_ext.py / ext_ctl_acados_N40.exe.
 
-The PC arms solve the problem of Sec. 5 of the paper (COMMON below: N40 uniform, Q, Rdu, a_max, tau_max); acados with
-a single SQP iteration per sample (RTI-like, as in Sec. 5.2). In both PC arms the command of sample k is applied at
+The PC arms solve the N40 problem of the simulation study (COMMON below: N40 uniform, Q, Rdu, a_max, tau_max); acados
+with a single SQP iteration per sample (RTI). In both PC arms the control input of sample k is applied at
 k+1, as on the ESP32, so the USB latency (a few ms) does not change the loop as long as it stays below Ts.
 
 The arms are interleaved and the order rotates every round (A B C, B C A, C A B, ...), so slow drifts (driver and motor
@@ -30,16 +30,16 @@ from scipy.io import savemat
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-ALISON = os.path.join(ROOT, "external", "furuta_pendulum_with_chronos")
-ENSAIO_EXT = os.path.join(ALISON, "ensaio_real", "ensaio_ext.py")
+EMBEDDED = os.path.join(ROOT, "embedded")
+ENSAIO_EXT = os.path.join(EMBEDDED, "ensaio_real", "ensaio_ext.py")
 PORT, DEVICE = 5170, "furuta"
 TS = 0.02
 
-# Problem of Sec. 5 (same keys as simulacao/compara.py, CUSTO): only for the PC arms (ext_ctl applies them locally)
+# N40 problem of the simulation study (furuta.ini keys): only for the PC arms (ext_ctl applies them locally)
 COMMON = ["mpc.Np=40", "mpc.horizonte=0.8", "mpc.Q=10,100,10,1", "mpc.Rdu=750", "mpc.peso_exp=0",
           "mpc.a_max=300", "mpc.tau_max=0.41"]
-# Firmware problem (furuta.ini: N6, variable step) as it swings up on the real plant (04/12): without the hard
-# a/tau limits (with them the qLPV swing-up fails) and to the +pi side (ini -reset sets lado=-1, which hits the end stop).
+# Firmware problem (furuta.ini: N6, variable step) as it swings up on the real plant: without the hard a/tau limits
+# (with them the qLPV swing-up fails) and to the +pi side (ini -reset sets lado=-1, which hits the end stop).
 FIRMWARE = ["mpc.a_max=0", "mpc.tau_max=0", "ensaio.lado=1"]
 ARMS = {
     "esp32":       dict(label="CHRONOS (ESP32), N6", solver=None,      extra=FIRMWARE),
@@ -105,6 +105,21 @@ class Bridge:
             return None
         finally:
             self.s.settimeout(15)
+
+
+def start_bridge(com):
+    """btp_bridge.py on `com` as a child process, once it accepts connections."""
+    p = subprocess.Popen([sys.executable, os.path.join(HERE, "btp_bridge.py"), com], cwd=ROOT,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for _ in range(40):
+        try:
+            socket.create_connection(("127.0.0.1", PORT), 1).close()
+            time.sleep(1.0)
+            return p
+        except OSError:
+            time.sleep(0.5)
+    p.kill()
+    raise RuntimeError("the bridge did not start")
 
 
 def driver_temperature():
@@ -193,7 +208,7 @@ def run_esp32(duration, sets, base):
 
 
 def run_pc(solver, duration, extra, base):
-    """CHRONOS or acados on the PC: ensaio_ext.py (homing, ext_ctl, .mat in the ensaios/ folder of Alison's repo)."""
+    """CHRONOS or acados on the PC: ensaio_ext.py (homing, ext_ctl, .mat in embedded/ensaios/)."""
     tag = os.path.basename(base)
     cmd = [sys.executable, ENSAIO_EXT, solver, "--duracao", f"{duration:g}", "--nome", tag, *extra]
     p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)
@@ -204,7 +219,7 @@ def run_pc(solver, duration, extra, base):
     m = re.search(r"salvo (\S+\.mat)", out)
     if p.returncode or not m:
         raise RuntimeError("ensaio_ext.py failed:\n" + out[-2000:])
-    src = os.path.join(ALISON, m.group(1))
+    src = os.path.join(EMBEDDED, m.group(1))
     shutil.copy2(src, base + ".mat")
     return base + ".mat"
 
@@ -237,19 +252,18 @@ def metrics(path):
 def check():
     ok = True
     for name in ["ext_ctl.exe", "ext_ctl_acados_N40.exe"]:
-        p = os.path.join(ALISON, "ensaio_real", name)
+        p = os.path.join(EMBEDDED, "ensaio_real", name)
         print(f"{'ok ' if os.path.exists(p) else 'MISSING'} {os.path.relpath(p, ROOT)}")
         ok &= os.path.exists(p)
     try:
         b = Bridge(timeout=5)
-        print("ok  TraceView bridge at 127.0.0.1:5170")
+        print("ok  bridge at 127.0.0.1:5170")
         print("    " + b.cmd("furuta -status", 300).strip().replace("\n", "\n    "))
         b.close()
         print(f"    driver temperature: {driver_temperature():.1f} degC")
     except Exception as e:
         ok = False
-        print(f"NO  TraceView bridge: {e}\n    (TraceView open, board connected on the Serial link, bridge enabled in "
-              "Settings > Connections > Scripts)")
+        print(f"NO  bridge: {e}\n    (start it with: python experiments/btp_bridge.py <COM port>)")
     return 0 if ok else 1
 
 
@@ -262,7 +276,7 @@ def main():
     ap.add_argument("--duration", type=float, default=15.0, help="duration of each run [s] (45 deg step at half)")
     ap.add_argument("--esp32-set", nargs="*", default=[], help="ini -set pairs for the embedded arm (default: the "
                     "furuta.ini built into the firmware)")
-    ap.add_argument("--esp32-common", action="store_true", help="the embedded arm also solves the problem of Sec. 5 "
+    ap.add_argument("--esp32-common", action="store_true", help="the embedded arm also solves the N40 problem "
                     "(COMMON), followed by the --esp32-set pairs (e.g. mpc.l_max=1)")
     ap.add_argument("--pc-set", nargs="*", default=[], help="extra pairs for both PC arms, after COMMON "
                     "(e.g. ensaio.lado=1 mpc.a_max=0)")
@@ -272,6 +286,8 @@ def main():
     ap.add_argument("--tag", default=datetime.date.today().isoformat())
     ap.add_argument("--start", type=int, default=1, help="first round (to resume an interrupted campaign)")
     ap.add_argument("--dry", action="store_true")
+    ap.add_argument("--fresh-bridge", metavar="COM", default=None, help="start btp_bridge.py on this port for each "
+                    "run and stop it after (and retry the run once): the Windows USB link sometimes drops after a run")
     a = ap.parse_args()
     if a.what == "check":
         return check()
@@ -316,16 +332,24 @@ def main():
             stamp = datetime.datetime.now().strftime("%H%M%S")
             base = os.path.join(out, f"r{r:02d}_{x}_{stamp}")
             print(f"\n[{n + 1}/{len(plan)}] round {r}: {arm['label']}")
-            try:
-                if x == "esp32":
-                    path = run_esp32(a.duration, arm["extra"] + a.esp32_set, base)
-                else:
-                    path = run_pc(arm["solver"], a.duration, arm["extra"] + a.pc_set, base)
-            except KeyboardInterrupt:
-                print("\nstopped")
-                return 1
-            except Exception as e:
-                print(f"  FAILED: {e}")
+            path = None
+            for attempt in (1, 2) if a.fresh_bridge else (1,):
+                bridge = start_bridge(a.fresh_bridge) if a.fresh_bridge else None
+                try:
+                    if x == "esp32":
+                        path = run_esp32(a.duration, arm["extra"] + a.esp32_set, base)
+                    else:
+                        path = run_pc(arm["solver"], a.duration, arm["extra"] + a.pc_set, base)
+                    break
+                except KeyboardInterrupt:
+                    print("\nstopped")
+                    return 1
+                except Exception as e:
+                    print(f"  FAILED (attempt {attempt}): {str(e)[-300:]}")
+                finally:
+                    if bridge:
+                        bridge.terminate(); bridge.wait(5)
+            if path is None:
                 w.writerow([r, x, "", "", "", "", "", "", "", "", stamp]); f.flush()
                 continue
             M = metrics(path)

@@ -1,5 +1,5 @@
 function x = furuta_step_accel(m, x, a, h, nsub)
-%FURUTA_STEP_ACCEL Acceleration-commanded plant (Eq. 10 of the paper): the motor imposes
+%FURUTA_STEP_ACCEL Acceleration-commanded plant: the motor imposes
 %   theta1'' = a (constant over the step) and the pendulum responds. RK4 with nsub substeps
 %   over h. Used by the simulated plant, the estimator and the delay compensation.
 hh = h/nsub;

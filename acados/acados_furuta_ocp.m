@@ -3,12 +3,12 @@ function solver = acados_furuta_ocp(cfg, opts)
 %
 %   solver = ACADOS_FURUTA_OCP(cfg) returns an AcadosOcpSolver with the SAME problem as
 %   CHRONOS (cost, N, Ts, limits, terminal P), replacing the qLPV model by the nonlinear
-%   dynamics. It is the MATLAB version of comum/acados/gera.py + comum/mpc_acados.c
+%   dynamics. It is the MATLAB version of embedded/comum/acados/gera.py + embedded/comum/mpc_acados.c
 %   (branch acados):
 %
 %     state     x = (theta1, theta2, dtheta1, dtheta2, u_prev): u_prev = u of the previous stage
 %     input     u (torque on the virtual arm)
-%     dynamics  discrete: RK4 (cfg.acados.nsub substeps) of Eq. 7 over Ts; u_prev+ = u
+%     dynamics  discrete: RK4 (cfg.acados.nsub substeps) of furuta_ode over Ts; u_prev+ = u
 %     cost      LINEAR_LS, 1/2||y - yref||^2_W:
 %                 stage 0:          y = u - u_prev (du only, x_0 is fixed)
 %                 stages 1..N-1:    y = (x, u - u_prev), W = diag(Q, Rdu)
@@ -50,7 +50,7 @@ model.name = o.name;
 model.x = x;
 model.u = u;
 model.disc_dyn_expr = [xs; u];
-% actuator constraints at the start of the stage: a = theta1'' (Eq. 11) and motor tau (Sec. 4.3)
+% actuator constraints at the start of the stage: a = theta1'' and motor tau
 hx = [accel(m, x(1:4), u); torque(m, x(1:4), u)];
 model.con_h_expr_0 = hx;
 model.con_h_expr = hx;

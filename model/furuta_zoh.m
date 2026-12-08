@@ -1,5 +1,5 @@
 function [A, B] = furuta_zoh(rho, h) %#codegen
-%FURUTA_ZOH Exact ZOH discretisation of the qLPV model frozen at rho (Eq. 9 of the paper).
+%FURUTA_ZOH Exact ZOH discretisation of the qLPV model frozen at rho.
 %
 %   [A, B] = FURUTA_ZOH(rho, h): [A B; 0 1] = expm(h [Ac(rho) Bc(rho); 0 0]).
 

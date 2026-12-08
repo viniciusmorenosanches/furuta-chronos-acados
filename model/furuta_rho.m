@@ -1,5 +1,5 @@
 function rho = furuta_rho(m, x) %#codegen
-%FURUTA_RHO Scheduling parameters rho = f_rho(x) (Eq. 8 of the paper).
+%FURUTA_RHO Scheduling parameters rho = f_rho(x).
 %
 %   rho = FURUTA_RHO(m, x), rho = [rho1; ...; rho8], with the velocities saturated at
 %   +-m.vmax. With them, xdot = Ac(rho) x + Bc(rho) u exactly (for |dtheta| <= vmax):

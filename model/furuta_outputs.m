@@ -1,8 +1,8 @@
 function [Cy, Dy] = furuta_outputs(m, x) %#codegen
-%FURUTA_OUTPUTS Constrained outputs in qLPV form (Eq. 12 of the paper; modelo_saidas in C).
+%FURUTA_OUTPUTS Constrained outputs in qLPV form (modelo_saidas in C).
 %
 %   [Cy, Dy] = FURUTA_OUTPUTS(m, x): [a; tau] = Cy*x + Dy*u with the rho of state x
-%     a   = theta1'' imposed on the arm (1st row of the model with the virtual arm, Eq. 11)
+%     a   = theta1'' imposed on the arm (1st row of the model with the virtual arm)
 %     tau = torque the stepper motor must deliver (1st row with the REAL arm: alpha_r,
 %           mu1_r), with theta2'' taken from the 2nd row.
 %   Cy is 2x4, Dy is 2x1.

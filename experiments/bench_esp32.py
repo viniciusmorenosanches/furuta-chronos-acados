@@ -3,8 +3,8 @@
 
     python experiments/bench_esp32.py [--out experiments/data/bench_<date>.txt]
 
-Configurations: the firmware default (N6, variable step) and the problem of Sec. 5 (N40 uniform) with l_max 1
-(warm-start) and 5 (iterative, cut by the time budget). The full bench output is saved for the paper.
+Configurations: the firmware default (N6, variable step) and the N40 problem of the simulation study (uniform steps)
+with l_max 1 (warm-start) and 5 (iterative, cut by the time budget). The full bench output is saved.
 """
 import argparse, datetime, json, os, re, socket, sys, time
 
@@ -12,8 +12,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 COMMON = ["mpc.Np=40", "mpc.horizonte=0.8", "mpc.Q=10 100 10 1", "mpc.Rdu=750", "mpc.peso_exp=0",
           "mpc.a_max=300", "mpc.tau_max=0.41"]
 CASES = [("firmware default (N6, variable step)", []),
-         ("Sec. 5, N40, l_max 1 (warm-start)", COMMON + ["mpc.l_max=1"]),
-         ("Sec. 5, N40, l_max 5 (iterative)", COMMON + ["mpc.l_max=5"])]
+         ("N40, l_max 1 (warm-start)", COMMON + ["mpc.l_max=1"]),
+         ("N40, l_max 5 (iterative)", COMMON + ["mpc.l_max=5"])]
 
 
 class Link:

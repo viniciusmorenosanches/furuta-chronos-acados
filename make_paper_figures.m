@@ -1,4 +1,4 @@
-%MAKE_PAPER_FIGURES Figures of Sec. 5 of the paper, from results/comparison.mat.
+%MAKE_PAPER_FIGURES Simulation figures of the paper, from results/comparison.mat.
 %
 %   Run compare_chronos_acados first. This script picks a representative run (the seed whose
 %   swing-up times are closest to the medians of the controllers shown), re-runs the three

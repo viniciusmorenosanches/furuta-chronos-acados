@@ -6,7 +6,7 @@ function [u, info, U, S, P] = chronos_furuta_step(x, u_prev, ref, reset, method)
 %     u_prev - virtual torque applied at the previous sample
 %     ref    - reference (4x1), constant over the horizon (also the terminal one)
 %     reset  - true reloads the built problem (chronos_furuta_data.mat)
-%     method - estimate of the rho trajectory (Sec. 3 of the paper):
+%     method - estimate of the rho trajectory:
 %                1 frozen      rho(k+j|k) = f(x(k)) over the whole horizon; 1 QP
 %                2 warm-start  rho(k+j|k) = f(x(k+j|k-1)) (shifted previous prediction); 1 QP
 %                3 Taylor      recursive Taylor extrapolation (Morato, Normey-Rico & Sename,
@@ -85,7 +85,7 @@ freeze_outputs = first || method == 1;
 
 % 3. QP (and, for iterative, the rho loop)
 while true
-    % prediction model per stage (stage-averaged rho, Eq. 9)
+    % prediction model per stage (stage-averaged rho)
     for j = 1:N
         if dat.rho_avg
             jn = min(j + 1, N);

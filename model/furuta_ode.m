@@ -1,5 +1,5 @@
 function dx = furuta_ode(m, x, u)
-%FURUTA_ODE Nonlinear dynamics with torque u on the arm (Eq. 7 of the paper; modelo_ode in C).
+%FURUTA_ODE Nonlinear dynamics with torque u on the arm (modelo_ode in C).
 %
 %   dx = FURUTA_ODE(m, x, u). With m.tc2 > 0 it includes dry (smoothed Coulomb) friction on
 %   the pendulum.

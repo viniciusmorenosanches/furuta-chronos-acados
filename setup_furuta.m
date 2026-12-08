@@ -13,8 +13,9 @@ addpath(gen);
 
 chronos = fullfile(root, 'external', 'CHRONOS-MPC');
 if ~exist(fullfile(chronos, 'solver', 'mpc_solve.m'), 'file')
-    error(['CHRONOS not found in %s.\nClone it with:\n  git clone ' ...
-           'https://github.com/arielmb94/CHRONOS-MPC external/CHRONOS-MPC'], chronos);
+    error(['CHRONOS not found in %s.\nClone it with:\n' ...
+           '  git clone https://github.com/arielmb94/CHRONOS-MPC external/CHRONOS-MPC\n' ...
+           '  git -C external/CHRONOS-MPC checkout fdb0e84'], chronos);
 end
 addpath(genpath(fullfile(chronos, 'mpc_definition_api')), genpath(fullfile(chronos, 'solver')));
 

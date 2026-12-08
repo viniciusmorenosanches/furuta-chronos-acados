@@ -2,7 +2,7 @@ function [mpc, dat] = chronos_furuta_build(cfg, file)
 %CHRONOS_FURUTA_BUILD Builds the qLPV NMPC of the Furuta pendulum with the CHRONOS API (offline).
 %
 %   [mpc, dat] = CHRONOS_FURUTA_BUILD(cfg) uses only the public functions of canonical CHRONOS
-%   (github.com/arielmb94/CHRONOS-MPC, branch main) to define the problem of Sec. 5.1:
+%   (github.com/arielmb94/CHRONOS-MPC, branch main) to define the problem of the simulation study:
 %
 %     min  sum_{k=1}^{N-1} 1/2||x_k - r||^2_Q + 1/2||x_N - r||^2_Q + ||x_N - r||^2_P
 %          + sum_{k=0}^{N-1} 1/2 Rdu (u_k - u_{k-1})^2  + L1 slacks
@@ -47,7 +47,7 @@ smax = [c.theta1_max;  c.theta2_big;  c.dtheta_max;  c.dtheta_max];
 qv   = [c.qv_theta1; c.qv_theta1; c.qv_dtheta; c.qv_dtheta];
 mpc = init_mpc_state_cnstr(mpc, smin, smax, qv, qv);
 
-% Actuator constraints (Sec. 4.3) as custom constraints: h = Ch x + Dh u (soft)
+% Actuator constraints as custom constraints: h = Ch x + Dh u (soft)
 [Cy, Dy] = furuta_outputs(m, x0);
 hlim = [c.a_max; c.tau_max];
 qvh  = [c.qv_a; c.qv_tau];

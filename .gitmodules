@@ -1,0 +1,6 @@
+[submodule "embedded/firmware/components/TraceKit"]
+	path = embedded/firmware/components/TraceKit
+	url = https://github.com/AlisonTristao/TraceKit.git
+[submodule "embedded/firmware/extern/acados"]
+	path = embedded/firmware/extern/acados
+	url = https://github.com/acados/acados.git

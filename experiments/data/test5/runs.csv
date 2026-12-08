@@ -1,2 +1,0 @@
-round,arm,file,capture_s,upright_pct,rms_t2_deg,falls,tc_mean_ms,tc_max_ms,samples,time
-1,esp32,r01_esp32_112426.mat,0.580,100.0,1.001,0,9.112,17.948,750,112426

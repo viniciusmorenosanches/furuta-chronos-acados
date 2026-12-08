@@ -5,7 +5,7 @@ classdef AcadosFurutaNMPC < handle
 %   nmpc = AcadosFurutaNMPC(cfg, solver)  reuses an existing AcadosOcpSolver
 %   nmpc.reset(x0);  [u, info] = nmpc.step(x, ref);
 %
-%   Same handling as comum/mpc_acados.c: initial guess = shifted previous prediction; if the
+%   Same handling as embedded/comum/mpc_acados.c: initial guess = shifted previous prediction; if the
 %   QP fails (MINSTEP / QP_FAILURE), it restarts cold (x at rest at x0, u = 0) and solves again.
 %
 %   info.tc_ms: wall-clock time of solve() (the MEX calls that solve the NLP);

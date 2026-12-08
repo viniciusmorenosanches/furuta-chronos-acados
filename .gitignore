@@ -1,11 +1,9 @@
-# third-party code and tools (cloned/installed locally, see README)
+# dependencies cloned or installed locally (see README)
 external/
 
 # generated code and build outputs
 chronos/generated/
 acados/generated/
-chronos/gerado/
-acados/gerado/
 codegen/
 slprj/
 *.mexw64
@@ -15,12 +13,24 @@ slprj/
 
 # raw simulation logs (large; regenerate with compare_chronos_acados)
 results/*.mat
-resultados/
 
-# python caches
+# firmware build (PlatformIO / ESP-IDF)
+embedded/firmware/.pio/
+embedded/firmware/.vscode/
+embedded/firmware/managed_components/
+embedded/firmware/sdkconfig.*
+!embedded/firmware/sdkconfig.defaults
+!embedded/firmware/sdkconfig.debug
+!embedded/firmware/sdkconfig.bench
+embedded/firmware/components/furuta/furuta_ini.c
+embedded/firmware/data/*.key
+embedded/firmware/data/*.key.imported
+embedded/firmware/data/wifi.txt
+
+# PC tools of the real-plant runs
+embedded/ensaio_real/*.exe
+embedded/ensaio_real/*.csv
+embedded/ensaios/
+
 __pycache__/
-
-# raw phone videos (hundreds of MB each; kept locally)
-video/primeiro_video.mp4
-video/segundo_video.mp4
-video/perturbacao.mp4
+*.pyc

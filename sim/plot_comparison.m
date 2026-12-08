@@ -1,5 +1,5 @@
 function plot_comparison(R, cfg, j, outdir)
-%PLOT_COMPARISON Figures of the comparison (in the style of Figs. 5 and 6 of the paper).
+%PLOT_COMPARISON Figures of the comparison (trajectories and computation time).
 %
 %   PLOT_COMPARISON(R, cfg, j, outdir): R from compare_chronos_acados, j = index of the run
 %   shown in the trajectory and per-sample timing figures. Saves .png and .pdf in outdir.

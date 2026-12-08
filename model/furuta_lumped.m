@@ -1,5 +1,5 @@
 function m = furuta_lumped(phys, vmax)
-%FURUTA_LUMPED Lumped parameters of the Furuta pendulum (Sec. 4 of the paper; comum/modelo.c).
+%FURUTA_LUMPED Lumped parameters of the Furuta pendulum (embedded/comum/modelo.c).
 %
 %   m = FURUTA_LUMPED(phys, vmax): alpha = I1 + m2 L1^2, beta = m2 l2^2, gamma = m2 L1 l2,
 %   delta = I2 + m2 l2^2, eta = m2 g l2; real arm alpha_r = I1_real + m2 L1^2.

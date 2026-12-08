@@ -1,5 +1,0 @@
-round,arm,file,capture_s,upright_pct,rms_t2_deg,falls,tc_mean_ms,tc_max_ms,samples,time
-1,chronos_pc,r01_chronos_pc_112006.mat,0.580,100.0,1.047,0,0.192,0.684,750,112006
-1,acados_pc,r01_acados_pc_112059.mat,nan,nan,nan,nan,0.678,1.435,750,112059
-1,acados_pc,r01_acados_pc_112136.mat,nan,nan,nan,nan,1.779,3.475,750,112136
-1,esp32,r01_esp32_112300.mat,4.980,73.2,2.635,3,10.944,18.362,750,112300

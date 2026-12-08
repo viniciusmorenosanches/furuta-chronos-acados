@@ -5,14 +5,14 @@ function L = sim_furuta(cfg, nmpc, seed)
 %     nmpc - ChronosFurutaNMPC or AcadosFurutaNMPC (methods reset(x0) and step(x, ref))
 %     seed - > 0 perturbs theta2(0) by +-cfg.plant.pert_th2/2 (rng(seed)); 0 = exact x0
 %
-%   Reproduces simulacao/sim.c with ensaio.embarcado = 1 (comum/controlador.c + comum/planta.c):
+%   Reproduces the embedded loop (embedded/comum/controlador.c + embedded/comum/planta.c):
 %     - acceleration-commanded plant (the stepper motor imposes theta1''), 1 kHz firmware
 %       loop (saturates a and v, brakes before the arm limit), fixed one-period delay
-%       (the command computed at sample k acts on [k+1, k+2]);
+%       (the control input computed at sample k acts on [k+1, k+2]);
 %     - measurements: theta1 and dtheta1 from the step count / commanded velocity, theta2
 %       from the encoder, dtheta2 from the 40 Hz firmware observer;
 %     - controller: model-based dtheta2 estimator, delay compensation (predicts the state
-%       20 ms ahead), initial open-loop kick, NMPC, u -> a = theta1'' (Eq. 11).
+%       20 ms ahead), initial open-loop kick, NMPC, u -> a = theta1''.
 %   Only the NMPC changes between solvers; the rest of the loop is identical.
 %
 %   L (struct of vectors, one column per sample):
@@ -39,7 +39,7 @@ if seed > 0
 end
 P.x = x;  P.v = x(3);  P.th1 = x(1);
 P.th_est = x(2);  P.w_est = x(4);
-P.a_queue = 0;                                 % command that acts in the next period
+P.a_queue = 0;                                 % control input that acts in the next period
 P.q  = 0; if pl.enc_bits > 0, P.q = 2*pi/2^pl.enc_bits; end
 P.pp = 0; if pl.steps_rev > 0, P.pp = pl.steps_rev/(2*pi); end
 xm = x;                                        % what the controller measures
@@ -79,7 +79,7 @@ end
 
 %% ------------------------------------------------------------------------------------
 function [a, u, C, x, ref, in] = controller_step(C, nmpc, x, t, m, e, Ts)
-% comum/controlador.c (controlador_passo), without trim, tilted table, re-referencing and rest
+% embedded/comum/controlador.c (controlador_passo), without trim, tilted table, re-referencing and rest
 x(2) = x(2) - C.off2;
 if e.estimator                                 % dtheta2 from the model and the applied theta1''
     if isempty(C.est)
@@ -128,9 +128,9 @@ end
 
 %% ------------------------------------------------------------------------------------
 function [P, xm] = plant_step(P, a, m, pl, Ts)
-% comum/planta.c: 1 kHz firmware loop, rigid arm following the commanded velocity
+% embedded/comum/planta.c: 1 kHz firmware loop, rigid arm following the commanded velocity
 if pl.period_delay
-    a_app = P.a_queue;  P.a_queue = a;         % this sample's command acts in the next period
+    a_app = P.a_queue;  P.a_queue = a;         % this sample's control input acts in the next period
 else
     a_app = a;
 end
