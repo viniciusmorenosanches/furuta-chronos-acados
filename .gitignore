@@ -28,9 +28,9 @@ embedded/firmware/data/*.key.imported
 embedded/firmware/data/wifi.txt
 
 # PC tools of the real-plant runs
-embedded/ensaio_real/*.exe
-embedded/ensaio_real/*.csv
-embedded/ensaios/
+embedded/pc/*.exe
+embedded/pc/*.csv
+embedded/runs/
 
 __pycache__/
 *.pyc

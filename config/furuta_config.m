@@ -10,7 +10,7 @@ function cfg = furuta_config()
 %     cfg.scenario - experiment (duration, theta1 step, initial kick, estimator, delay)
 %     cfg.plant    - simulated plant (acceleration-commanded, like the hardware)
 %
-%   The values are those of the firmware configuration (embedded/comum/furuta.ini) and of the
+%   The values are those of the firmware configuration (embedded/common/furuta.ini) and of the
 %   simulation study of the paper. Where they differ, it is commented.
 %
 %   State x = [theta1; theta2; dtheta1; dtheta2], theta2 = 0 upright.
@@ -20,7 +20,7 @@ function cfg = furuta_config()
 %   To change the comparison, edit this file and run compare_chronos_acados.m again: both
 %   solvers are regenerated (CHRONOS codegen and acados code) from this struct.
 
-%% Physical parameters (embedded/comum/furuta.ini [fisico])
+%% Physical parameters (embedded/common/furuta.ini [fisico])
 phys.L1  = 0.073;      % arm: motor axis to the pendulum mid-plane [m] (measured)
 phys.m2  = 0.0133;     % pendulum mass [kg]
 phys.l2  = 0.084;      % pivot -> centre of mass [m] (static balance)
@@ -91,7 +91,7 @@ acados.hpipm_mode = 'BALANCE';   % SPEED: 68% upright
 acados.qp_warm   = 0;      % HPIPM warm start (0: no; 1: primal; 2: primal-dual)
 acados.qp_iter_max = 200;  % 50 was not enough with N = 40 (QP_FAILURE)
 
-%% Experiment (as in embedded/comum/controlador.c)
+%% Experiment (as in embedded/common/controlador.c)
 scenario.duration    = 15;                % [s]
 scenario.theta1_ref  = 0;
 scenario.t_step      = 7.5;               % 45 degree step of the theta1 reference at half time
@@ -104,7 +104,7 @@ scenario.estimator   = true;              % dtheta2 estimated with the model and
 scenario.est_L1 = 0.5;  scenario.est_L2 = 20;
 scenario.dist_t = Inf; scenario.dist_u = 0; scenario.dist_dur = 0;   % torque disturbance (off)
 
-%% Simulated plant (embedded/comum/planta.c)
+%% Simulated plant (embedded/common/planta.c)
 plant.x0        = [0; pi; 0; 0];      % at rest, hanging down
 plant.pert_th2  = 0.1;                % seed > 0: theta2(0) += pert*(U(0,1) - 0.5)
 plant.mu2       = 1.2e-4;             % plant viscous friction (fitted on the real runs)

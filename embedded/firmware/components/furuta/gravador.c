@@ -8,8 +8,8 @@
 
 #define RAPIDA_MAX (GRAV_MAX_S * 1000)
 #define LENTA_MAX (GRAV_MAX_S * 200)   // Ts >= 5 ms
-#define BLOCO_BYTES 1344               // 56 amostras rápidas ou 28 lentas: base64 de 1792 caracteres, a resposta de
-                                       // um comando da TraceKit é de até 2048
+#define BLOCO_BYTES 1344               // 56 fast samples or 28 slow ones: base64 of 1792 characters, the answer to
+                                       // a TraceKit command is up to 2048
 #define CFG_MAX 1100
 
 static float (*s_rapida)[GRAV_RAPIDA_CAMPOS];
@@ -17,9 +17,9 @@ static float (*s_lenta)[GRAV_LENTA_CAMPOS];
 static volatile int s_n_rapida, s_n_lenta;
 static volatile bool s_grava_rapida, s_grava_lenta;
 static volatile int s_dec = 1;          // 1000 / hz
-static int s_dec_usado = 1;             // o da gravação guardada
+static int s_dec_usado = 1;             // the one of the stored recording
 static int64_t s_t0_us;
-static int64_t s_ult_ms = -1;           // último ms gravado (a malha pode atrasar ou adiantar um pouco)
+static int64_t s_ult_ms = -1;           // last ms recorded (the loop may be a little late or early)
 static double s_ts;
 static char s_cfg[CFG_MAX];
 
@@ -68,7 +68,7 @@ bool gravador_gravando(void) { return s_grava_rapida || s_grava_lenta; }
 void gravador_rapida(int64_t agora_us, const leitura_t *x, float a_cmd)
 {
     if (!s_grava_rapida) return;
-    int64_t ms = (agora_us - s_t0_us + 500) / 1000;   // no grid de 1 ms que começa na amostra t = 0
+    int64_t ms = (agora_us - s_t0_us + 500) / 1000;   // on the 1 ms grid that starts at the sample t = 0
     if (ms < 0 || ms <= s_ult_ms || ms % s_dec_usado != 0) return;
     int i = s_n_rapida;
     if (i >= RAPIDA_MAX) {
@@ -100,7 +100,7 @@ void gravador_lenta(const telemetria_t *tl)
 
 int gravador_info(char *buf, int n)
 {
-    if (!s_rapida) return snprintf(buf, n, "G erro sem PSRAM: gravador desligado\n");
+    if (!s_rapida) return snprintf(buf, n, "G erro no PSRAM: recorder off\n");
     int k = snprintf(buf, n,
                      "G gravando %d\n"
                      "G rapida %d %d t theta1 theta2 dtheta1 dtheta2 a_cmd\n"
@@ -108,19 +108,19 @@ int gravador_info(char *buf, int n)
                      "G taxa %d\n",
                      gravador_gravando(), s_n_rapida, s_dec_usado > 0 ? 1000 / s_dec_usado : 0, s_n_lenta, s_ts,
                      gravador_hz());
-    // a configuração, uma linha "G cfg ..." por linha do resumo
+    // the configuration, one "G cfg ..." line per line of the summary
     const char *p = s_cfg;
-    while (*p && k < n - 16) {   // sobra para o "G fim"
+    while (*p && k < n - 16) {   // room left for the "G fim"
         const char *fim = strchr(p, '\n');
         int len = fim ? (int)(fim - p) : (int)strlen(p);
         k += snprintf(buf + k, n - k, "G cfg %.*s\n", len, p);
         p += len + (fim ? 1 : 0);
     }
-    if (k < n) k += snprintf(buf + k, n - k, "G fim\n");   // o ensaio_real/baixa_ensaio.py sabe que a resposta acabou
+    if (k < n) k += snprintf(buf + k, n - k, "G fim\n");   // the downloader knows the answer is over
     return k < n ? k : n - 1;
 }
 
-static uint32_t crc32(const uint8_t *d, int n)   // o mesmo do zlib.crc32
+static uint32_t crc32(const uint8_t *d, int n)   // the same as zlib.crc32
 {
     uint32_t c = 0xFFFFFFFFu;
     for (int i = 0; i < n; i++) {
@@ -147,7 +147,7 @@ static int base64(const uint8_t *d, int n, char *out)
 
 int gravador_bloco(int serie, int i0, char *buf, int n)
 {
-    if (!s_rapida || (serie != 0 && serie != 1)) return snprintf(buf, n, "B erro série 0 (rápida) ou 1 (lenta)\n");
+    if (!s_rapida || (serie != 0 && serie != 1)) return snprintf(buf, n, "B erro series 0 (fast) or 1 (slow)\n");
     int campos = serie == 0 ? GRAV_RAPIDA_CAMPOS : GRAV_LENTA_CAMPOS;
     int total = serie == 0 ? s_n_rapida : s_n_lenta;
     int tam = campos * (int)sizeof(float);
@@ -155,7 +155,7 @@ int gravador_bloco(int serie, int i0, char *buf, int n)
     int m = i0 >= total || i0 < 0 ? 0 : total - i0 < cabe ? total - i0 : cabe;
     const uint8_t *d = serie == 0 ? (const uint8_t *)s_rapida[m ? i0 : 0] : (const uint8_t *)s_lenta[m ? i0 : 0];
     int k = snprintf(buf, n, "B %d %d %d %08lx\n", serie, i0, m, (unsigned long)crc32(d, m * tam));
-    if (n - k < (m * tam + 2) / 3 * 4 + 2) return snprintf(buf, n, "B erro buffer pequeno\n");
+    if (n - k < (m * tam + 2) / 3 * 4 + 2) return snprintf(buf, n, "B erro buffer too small\n");
     k += base64(d, m * tam, buf + k);
     buf[k++] = '\n';
     buf[k] = 0;

@@ -1,16 +1,16 @@
-// Identificação do pêndulo pela oscilação livre (ident.c): furuta -ident <l2>, pela tarefa da operação (operacao.c).
+// Identification of the pendulum by free oscillation (ident.c): furuta -ident <l2>, through the operation task (operacao.c).
 #pragma once
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-// Bloqueia até ~50 s (espera a soltura + 20 s de gravação; o -stop interrompe) e imprime o resultado. NULL se deu certo, ou o motivo.
+// Blocks up to ~50 s (waits for the release + 20 s of recording; -stop interrupts) and prints the result. NULL on success, or the reason.
 const char *ident_roda(double l2);
-// furuta -calibra: mesma oscilação livre, só o zero do θ2 (centro da oscilação). Até ~50 s.
+// furuta -calibra: same free oscillation, only the θ2 zero (centre of the oscillation). Up to ~50 s.
 const char *ident_calibra(void);
-// Centro de uma oscilação livre já gravada (φ = θ2 − π, uma amostra a cada 10 ms; o 1º meio-ciclo é descartado),
-// pelos extremos (cabeçalho do ident.c). NULL se deu certo, ou o motivo. Usado pela varredura do inclina.c.
+// Centre of an already recorded free oscillation (φ = θ2 − π, one sample every 10 ms; the 1st half cycle is discarded),
+// from the extremes (header of ident.c). NULL on success, or the reason. Used by the sweep of inclina.c.
 const char *ident_centro(const float *phi, int n, double *c, int *ntrincas);
 
 #ifdef __cplusplus

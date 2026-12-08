@@ -7,13 +7,13 @@
 #include "hal/gpio_ll.h"
 #include "soc/gpio_struct.h"
 
-// Incremento do acumulador em Q31 (2^31 = 1 passo por tick). O pulso de STEP fica alto um tick e baixo
-// no mínimo um tick, então o incremento é limitado a < 0,5 passo/tick (2^30).
+// Accumulator increment in Q31 (2^31 = 1 step per tick). The STEP pulse stays high for one tick and low
+// for at least one tick, so the increment is limited to < 0.5 step/tick (2^30).
 #define UM_PASSO   (1u << 31)
 #define INC_MAX    ((int32_t)(1u << 30) - 1)
 
 static volatile int32_t s_passos = 0;
-static volatile int32_t s_inc = 0;        // passos/tick em Q31, com sinal
+static volatile int32_t s_inc = 0;        // steps/tick in Q31, signed
 static bool s_habilitado = false;
 
 static bool IRAM_ATTR tick(gptimer_handle_t t, const gptimer_alarm_event_data_t *e, void *ctx)
@@ -23,16 +23,16 @@ static bool IRAM_ATTR tick(gptimer_handle_t t, const gptimer_alarm_event_data_t 
     static bool alto = false;
 
     int32_t inc = s_inc;
-    if (alto) {                                     // fecha o pulso do tick anterior
+    if (alto) {                                     // closes the pulse of the previous tick
         gpio_ll_set_level(&GPIO, PIN_STEP, 0);
         alto = false;
     } else if (inc != 0 && (inc > 0 ? 1 : -1) != dir) {
-        dir = -dir;                                 // troca o DIR num tick sem pulso (setup >= 1 tick)
+        dir = -dir;                                 // changes DIR in a tick without a pulse (setup >= 1 tick)
         gpio_ll_set_level(&GPIO, PIN_DIR, dir * DIR_SINAL > 0);
         return false;
     }
     acc += (uint32_t)(inc >= 0 ? inc : -inc);
-    if (acc >= UM_PASSO) {                          // nunca acontece num tick com pulso alto (inc < 2^30)
+    if (acc >= UM_PASSO) {                          // never happens in a tick with the pulse high (inc < 2^30)
         acc -= UM_PASSO;
         gpio_ll_set_level(&GPIO, PIN_STEP, 1);
         alto = true;
@@ -43,7 +43,7 @@ static bool IRAM_ATTR tick(gptimer_handle_t t, const gptimer_alarm_event_data_t 
 
 static void configura_micropasso(void)
 {
-    int m = 0;                                      // tabela do DRV8825: M2 M1 M0 = log2(micropasso)
+    int m = 0;                                      // DRV8825 table: M2 M1 M0 = log2(microstep)
     for (int k = MICROPASSO; k > 1; k >>= 1) m++;
     gpio_set_level(PIN_M0, m & 1);
     gpio_set_level(PIN_M1, (m >> 1) & 1);
@@ -55,11 +55,11 @@ void stepper_init(void)
     gpio_config_t out = {
         .pin_bit_mask = (1ULL << PIN_STEP) | (1ULL << PIN_DIR) | (1ULL << PIN_EN) |
                         (1ULL << PIN_M0) | (1ULL << PIN_M1) | (1ULL << PIN_M2),
-        .mode = GPIO_MODE_INPUT_OUTPUT,             // lê o nível de volta (pinos -motor devolve o DIR igual)
+        .mode = GPIO_MODE_INPUT_OUTPUT,             // reads the level back (pinos -motor gives DIR back the same)
     };
-    gpio_hold_dis(PIN_EN);                          // o hold de antes do reset (stepper_habilita) solta só aqui
+    gpio_hold_dis(PIN_EN);                          // the hold from before the reset (stepper_habilita) is only released here
     gpio_config(&out);
-    gpio_set_level(PIN_EN, 1);                      // começa desligado
+    gpio_set_level(PIN_EN, 1);                      // starts off
     gpio_hold_en(PIN_EN);
     gpio_set_level(PIN_STEP, 0);
     gpio_set_level(PIN_DIR, DIR_SINAL > 0);         // dir = +1
@@ -84,9 +84,9 @@ void stepper_init(void)
     gptimer_start(timer);
 }
 
-// Desligado, o nENABLE fica em 1 com o hold do pad (GPIO6 é RTC no S3): o hold passa pelo reset por software, e o modo
-// de gravação da ROM (btp -bootloader) e o recovery da TraceKit não mexem no pino. Solto, o nENBL do DRV8825 tem
-// pull-down interno: o driver ligaria, energizando o motor (apitando) enquanto a placa não roda este firmware.
+// Off, nENABLE stays at 1 with the pad hold (GPIO6 is RTC on the S3): the hold survives the software reset, and the
+// ROM flashing mode (btp -bootloader) and the TraceKit recovery do not touch the pin. Released, the nENBL of the
+// DRV8825 has an internal pull-down: the driver would switch on, energising the motor (beeping) while the board does not run this firmware.
 void stepper_habilita(bool ligado)
 {
     if (!ligado) s_inc = 0;

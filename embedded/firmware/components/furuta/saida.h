@@ -1,19 +1,19 @@
-// Saída de texto do núcleo em C, chamável de qualquer tarefa. Quem a entrega é o src/main.cpp (BTP/TraceView),
-// que registra a função no boot; antes disso (ou sem registro) o texto é descartado.
+// Text output of the C core, callable from any task. It is delivered by src/main.cpp (BTP/TraceView),
+// which registers the function at boot; before that (or without registration) the text is discarded.
 #pragma once
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-typedef void (*saida_fn)(int aviso, const char *texto);   // aviso = 2: erro, 1: evento (painel de logs), 0: terminal
+typedef void (*saida_fn)(int aviso, const char *texto);   // aviso = 2: error, 1: event (log panel), 0: terminal
 void saida_registra(saida_fn fn);
 
-// Texto no terminal do TraceView (dentro de um comando, vira a resposta dele).
+// Text on the terminal (inside a command, it becomes its answer).
 void saida_printf(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
-// Evento (início/fim de ensaio etc.): painel de logs do TraceView e terminal.
+// Event (start/end of a run etc.): log panel and terminal.
 void saida_aviso(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
-// Falha de uma operação (operacao.c): no log como erro, e no terminal.
+// Failure of an operation (operacao.c): in the log as an error, and on the terminal.
 void saida_erro(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 
 #ifdef __cplusplus

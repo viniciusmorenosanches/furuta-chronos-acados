@@ -1,9 +1,9 @@
-# Gravação sem BOOT/RESET (extra_scripts do platformio.ini). Antes do upload:
-#   - placa no modo de gravação (USB-Serial-JTAG, 303A:1001): grava nela;
-#   - firmware rodando (porta "furuta", 303A:4001): manda "btp -bootloader" pelo btp_term.py da TraceKit (a placa
-#     devolve a USB ao USB-Serial-JTAG e reinicia no modo de gravação da ROM, por 30 s) e espera até 20 s a porta do
-#     ROM aparecer (o Windows demora mais que a espera do PlatformIO).
-# O esptool sai com watchdog_reset (board_upload.after_reset), que limpa o pedido de gravação e roda o app.
+# Flashing without BOOT/RESET (extra_scripts of platformio.ini). Before the upload:
+#   - board in flashing mode (USB-Serial-JTAG, 303A:1001): flash it;
+#   - firmware running (port "furuta", 303A:4001): send "btp -bootloader" through TraceKit's btp_term.py (the board
+#     hands the USB back to the USB-Serial-JTAG and restarts in the ROM flashing mode for 30 s) and wait up to 20 s
+#     for the ROM port to show up (Windows takes longer than PlatformIO waits).
+# esptool exits with watchdog_reset (board_upload.after_reset), which clears the flashing request and runs the app.
 import os
 import subprocess
 import sys
@@ -21,7 +21,7 @@ def _porta(pid):
     achadas = [p for p in list_ports.comports() if p.vid == ESPRESSIF and p.pid == pid]
     if not achadas:
         return None
-    # USB-Serial-JTAG tem duas interfaces com COM: a serial é a .0 (MI_00)
+    # USB-Serial-JTAG has two interfaces with a COM port: the serial one is .0 (MI_00)
     achadas.sort(key=lambda p: (not (p.location or "").endswith(".0"), p.device))
     return achadas[0].device
 
@@ -31,23 +31,23 @@ def _antes_do_upload(source, target, env):
     if not jtag:
         app = _porta(PID_APP)
         if not app:
-            print("grava_s3: nenhuma placa (nem 'furuta' nem USB-JTAG). Segure BOOT, aperte RESET, solte BOOT.")
+            print("grava_s3: no board (neither 'furuta' nor USB-JTAG). Hold BOOT, press RESET, release BOOT.")
             env.Exit(1)
-        print("grava_s3: btp -bootloader em %s (feche o TraceView se a porta estiver ocupada)" % app)
+        print("grava_s3: btp -bootloader on %s (close TraceView if the port is busy)" % app)
         r = subprocess.run([sys.executable, BTP_TERM, app, "btp -bootloader", "--wait", "0.5"],
                            env=dict(os.environ, PYTHONIOENCODING="utf-8"))
         if r.returncode != 0:
-            print("grava_s3: %s não respondeu ao btp -bootloader (TraceView com a porta?)" % app)
+            print("grava_s3: %s did not answer btp -bootloader (is TraceView holding the port?)" % app)
             env.Exit(1)
         t0 = time.time()
         while not jtag and time.time() - t0 < 20:
             time.sleep(0.3)
             jtag = _porta(PID_JTAG)
         if not jtag:
-            print("grava_s3: a porta do ROM não apareceu em 20 s. Segure BOOT, aperte RESET, solte BOOT.")
+            print("grava_s3: the ROM port did not show up in 20 s. Hold BOOT, press RESET, release BOOT.")
             env.Exit(1)
-        time.sleep(1.0)   # o driver do Windows termina de subir a porta
-    print("grava_s3: gravando em %s" % jtag)
+        time.sleep(1.0)   # let the Windows driver finish bringing the port up
+    print("grava_s3: flashing on %s" % jtag)
     env.Replace(UPLOAD_PORT=jtag)
 
 

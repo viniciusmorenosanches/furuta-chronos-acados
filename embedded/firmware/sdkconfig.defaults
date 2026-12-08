@@ -1,10 +1,10 @@
-# Tick de 1 ms para a malha interna de 1 kHz
+# 1 ms tick for the inner 1 kHz loop
 CONFIG_FREERTOS_HZ=1000
 
 CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
 
-# A USB nativa é da TraceKit (TinyUSB CDC). Logs e console na UART0, que não está ligada a nada: logs desligados
-# (um ESP_LOG bloquearia a tarefa que o chama). Erros da TraceKit: `btp -errors` no terminal do TraceView.
+# The native USB belongs to TraceKit (TinyUSB CDC). Logs and console on UART0, which is not connected: logs off
+# (an ESP_LOG would block the task that calls it). TraceKit errors: `btp -errors` in the TraceView terminal.
 CONFIG_TINYUSB_CDC_ENABLED=y
 CONFIG_TINYUSB_CDC_COUNT=1
 CONFIG_ESP_CONSOLE_UART_DEFAULT=y
@@ -12,44 +12,44 @@ CONFIG_LOG_DEFAULT_LEVEL_NONE=y
 CONFIG_BOOTLOADER_LOG_LEVEL_NONE=y
 CONFIG_TRACEKIT_LOG_LEVEL_NONE=y
 
-# Links Serial (padrão) e TCP (btp -link_set tcp; Wi-Fi com a chave furuta.key). Sem BLE (NimBLE desligado) e ESP-NOW
+# Serial (default) and TCP links (btp -link_set tcp; Wi-Fi with the furuta.key key). No ESP-NOW
 # CONFIG_TRACEKIT_LINK_ESPNOW is not set
 
 
-# app_main: controle_init, embarcado_init (lê o furuta.ini embutido) e device.begin() (o padrão de 3584 B é pouco)
+# app_main: controle_init, embarcado_init (reads the built-in furuta.ini) and device.begin() (the 3584 B default is too little)
 CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
 
-# Cache e flash do S3 (N16R8: flash quad): o padrão (I-cache 16 KB, DIO) deixava o MPC 4x mais lento que no ESP32.
-# O controlador em si roda da RAM (components/mpc/linker.lf); isto vale para o resto (libm, TraceKit).
+# S3 cache and flash (N16R8: quad flash): the default (16 KB I-cache, DIO) made the MPC 4x slower than on the ESP32.
+# The controller itself runs from RAM (components/mpc/linker.lf); this is for the rest (libm, TraceKit).
 CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
 CONFIG_ESP32S3_INSTRUCTION_CACHE_32KB=y
 CONFIG_ESP32S3_INSTRUCTION_CACHE_LINE_32B=y
 CONFIG_ESP32S3_DATA_CACHE_64KB=y
 CONFIG_ESP32S3_DATA_CACHE_LINE_64B=y
 
-# ISR do gerador de passos em IRAM
+# ISR of the step generator in IRAM
 CONFIG_GPTIMER_ISR_HANDLER_IN_IRAM=y
 
-# -O2 no firmware (o MPC tem -O3 próprio, components/mpc)
+# -O2 in the firmware (the MPC has its own -O3, components/mpc)
 CONFIG_COMPILER_OPTIMIZATION_PERF=y
 
-# Núcleo 1 dedicado ao MPC (embarcado.c): o IDLE dele pode ficar sem rodar
+# Core 1 dedicated to the MPC (embarcado.c): its IDLE task may not run
 # CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU1 is not set
 
-# Placa N16R8 (16 MB, lido pelo esptool): tabela da TraceKit com app, recovery (ota_0) e LittleFS
+# N16R8 board (16 MB, read by esptool): TraceKit table with app, recovery (ota_0) and LittleFS
 CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
 CONFIG_PARTITION_TABLE_CUSTOM=y
 CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
 
-# PSRAM octal de 8 MB (N16R8; GPIO 33-37, já reservados em config.h). Só por heap_caps_malloc(MALLOC_CAP_SPIRAM): o
-# malloc() do resto (MPC, acados) continua na RAM interna, mais rápida. Vão para ela os buffers da TraceKit
-# (Psram::Buffers) e os do Wi-Fi/lwIP: sem isso o link TCP deixava a RAM interna perto do fim.
+# 8 MB octal PSRAM (N16R8; GPIO 33-37, already reserved in config.h). Only through heap_caps_malloc(MALLOC_CAP_SPIRAM):
+# the malloc() of the rest (MPC, acados) stays in the faster internal RAM. The TraceKit buffers (Psram::Buffers) and
+# the Wi-Fi/lwIP ones go there: without it the TCP link left the internal RAM nearly full.
 CONFIG_SPIRAM=y
 CONFIG_SPIRAM_MODE_OCT=y
 CONFIG_SPIRAM_USE_CAPS_ALLOC=y
 CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y
 
-# Link BLE (btp -link_set ble): NimBLE, com as alocações dele na PSRAM para não apertar a RAM interna do MPC
+# BLE link (btp -link_set ble): NimBLE, with its allocations in PSRAM so that the internal RAM of the MPC is not squeezed
 CONFIG_BT_ENABLED=y
 CONFIG_BT_NIMBLE_ENABLED=y
 CONFIG_BT_NIMBLE_ATT_PREFERRED_MTU=517

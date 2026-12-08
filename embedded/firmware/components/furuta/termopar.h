@@ -1,15 +1,15 @@
-// Temperatura do driver por um termopar tipo K num módulo MAX6675 (termopar.c). O MAX6675 é SPI só de leitura
-// (SCK, CS, SO; pinos em config.h), lido a cada 250 ms numa tarefa própria (ele converte em ~220 ms).
+// Driver temperature from a type K thermocouple on a MAX6675 module (termopar.c). The MAX6675 is read-only SPI
+// (SCK, CS, SO; pins in config.h), read every 250 ms in its own task (it converts in ~220 ms).
 #pragma once
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-void termopar_init(void);          // configura os pinos e cria a tarefa (núcleo 0, prioridade baixa)
-// Última temperatura [°C], 0,25 °C de resolução. NAN se não há leitura válida (termopar_estado diz por quê).
+void termopar_init(void);          // sets up the pins and creates the task (core 0, low priority)
+// Last temperature [°C], 0.25 °C resolution. NAN if there is no valid reading (termopar_estado says why).
 float termopar_temp(void);
-const char *termopar_estado(void);  // "ok", "termopar aberto", "sem módulo" ou "iniciando"
+const char *termopar_estado(void);  // "ok", "open thermocouple", "no module" or "starting"
 
 #ifdef __cplusplus
 }

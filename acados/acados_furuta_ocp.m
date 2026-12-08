@@ -3,7 +3,7 @@ function solver = acados_furuta_ocp(cfg, opts)
 %
 %   solver = ACADOS_FURUTA_OCP(cfg) returns an AcadosOcpSolver with the SAME problem as
 %   CHRONOS (cost, N, Ts, limits, terminal P), replacing the qLPV model by the nonlinear
-%   dynamics. It is the MATLAB version of embedded/comum/acados/gera.py + embedded/comum/mpc_acados.c
+%   dynamics. It is the MATLAB version of embedded/common/acados/gera.py + embedded/common/mpc_acados.c
 %   (branch acados):
 %
 %     state     x = (theta1, theta2, dtheta1, dtheta2, u_prev): u_prev = u of the previous stage

@@ -25,11 +25,11 @@ static i2c_master_bus_handle_t s_bus;
 static i2c_master_dev_handle_t s_dev;
 static const modelo_t *s_modelo = NULL;
 
-static int32_t s_bruto_ant;           // última leitura crua
-static int32_t s_contagem;            // contagem desenrolada
-static int32_t s_zero;                // contagem que corresponde a s_ang_zero
+static int32_t s_bruto_ant;           // last raw reading
+static int32_t s_contagem;            // unwrapped count
+static int32_t s_zero;                // count that corresponds to s_ang_zero
 static float s_ang_zero = 0.0f;
-static float s_th_est, s_w_est;       // observador
+static float s_th_est, s_w_est;       // observer
 static bool s_primeira = true;
 
 static bool le_bruto(int32_t *bruto)
@@ -43,8 +43,8 @@ static bool le_bruto(int32_t *bruto)
     return true;
 }
 
-// Recuperação do barramento: um reset no meio de uma leitura deixa o escravo segurando o SDA em 0.
-// Até 9 pulsos no SCL terminam o byte pendente; depois um STOP (SDA 0 -> 1 com SCL em 1).
+// Bus recovery: a reset in the middle of a read leaves the slave holding SDA at 0.
+// Up to 9 pulses on SCL finish the pending byte; then a STOP (SDA 0 -> 1 with SCL at 1).
 static void libera_barramento(void)
 {
     gpio_config_t od = {
@@ -133,16 +133,16 @@ bool encoder_atualiza(float dt)
         s_primeira = false;
         return true;
     }
-    int32_t d = bruto - s_bruto_ant;                  // desenrola: passo menor que meia volta por amostra
+    int32_t d = bruto - s_bruto_ant;                  // unwraps: step smaller than half a turn per sample
     if (d > res / 2) d -= res;
     else if (d < -res / 2) d += res;
     s_contagem += d;
     s_bruto_ant = bruto;
 
-    // observador de 2a ordem (rastreador): th_est segue a medida com banda wn, w_est = velocidade filtrada
+    // 2nd-order observer (tracker): th_est follows the measurement with bandwidth wn, w_est = filtered velocity
     const float wn = DOIS_PI * ENC_BANDA_VEL_HZ;
     float e = angulo_medido() - s_th_est;
-    s_th_est += dt * (s_w_est + 2.0f * wn * e);       // amortecimento 1
+    s_th_est += dt * (s_w_est + 2.0f * wn * e);       // damping 1
     s_w_est += dt * wn * wn * e;
     return true;
 }

@@ -6,7 +6,7 @@ Code and data of the paper
 > *Real-time Nonlinear MPC using CHRONOS: A Low-cost Furuta Pendulum Experimental Benchmark*,
 > submitted to IFAC LPVS 2027.
 
-Video of the experiments: *(link to be added)*.
+Video of the experiments: <https://youtu.be/_iGiElRxhYE>.
 
 The swing-up and balancing of a Furuta pendulum is solved by a quasi-LPV (qLPV) nonlinear MPC with the
 [CHRONOS](https://github.com/arielmb94/CHRONOS-MPC) interior-point solver and compared with an NMPC solved by
@@ -84,9 +84,9 @@ flag `-Wa,-muse-unaligned-vector-move` works around a MinGW-w64 bug with AVX; wi
 2. Build the controllers that run on the PC (MinGW-w64, acados built by `install_acados`):
 
    ```bash
-   cd embedded/ensaio_real
+   cd embedded/pc
    mingw32-make ext_ctl.exe ext_ctl_acados_N40.exe ACADOS=../../external/acados \
-     "CFLAGS=-O3 -march=native -Wa,-muse-unaligned-vector-move -std=c99 -Wall -Wextra -I../comum"
+     "CFLAGS=-O3 -march=native -Wa,-muse-unaligned-vector-move -std=c99 -Wall -Wextra -I../common"
    ```
 
 3. Connect the board through its native USB port and start the bridge between the scripts and the board (keep it

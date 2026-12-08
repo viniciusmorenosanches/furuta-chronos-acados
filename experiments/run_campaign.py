@@ -7,7 +7,7 @@
     python experiments/run_campaign.py run --dry ...       (prints the plan, touches nothing)
 
 The board is driven through the local bridge (btp_bridge.py: 127.0.0.1:5170, JSON lines), as
-embedded/ensaio_real/ensaio_ext.py does:
+embedded/pc/ensaio_ext.py does:
 
   esp32       CHRONOS embedded on the ESP32 (the controller of the firmware, float). The `controle` topic is recorded
               here, one sample per Ts (t_calc = time of the NMPC on the ESP32).
@@ -31,7 +31,7 @@ from scipy.io import savemat
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 EMBEDDED = os.path.join(ROOT, "embedded")
-ENSAIO_EXT = os.path.join(EMBEDDED, "ensaio_real", "ensaio_ext.py")
+ENSAIO_EXT = os.path.join(EMBEDDED, "pc", "ensaio_ext.py")
 PORT, DEVICE = 5170, "furuta"
 TS = 0.02
 
@@ -143,7 +143,7 @@ def home(b):
     print("  " + b.cmd("furuta -home").strip().splitlines()[0])
     for _ in range(60):
         time.sleep(0.5)
-        if "malha READY" in b.cmd("furuta -status", 300):
+        if "loop READY" in b.cmd("furuta -status", 300):
             return
     raise RuntimeError("homing did not reach READY (see the board log in TraceView)")
 
@@ -208,15 +208,15 @@ def run_esp32(duration, sets, base):
 
 
 def run_pc(solver, duration, extra, base):
-    """CHRONOS or acados on the PC: ensaio_ext.py (homing, ext_ctl, .mat in embedded/ensaios/)."""
+    """CHRONOS or acados on the PC: ensaio_ext.py (homing, ext_ctl, .mat in embedded/runs/)."""
     tag = os.path.basename(base)
     cmd = [sys.executable, ENSAIO_EXT, solver, "--duracao", f"{duration:g}", "--nome", tag, *extra]
     p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)
     out = p.stdout + p.stderr
     for line in out.splitlines():
-        if re.match(r"(rodando|partida|fim|salvo|READY|\d+ amostras)", line.strip()):
+        if re.match(r"(running|start|end|saved|READY|\d+ samples)", line.strip()):
             print("  " + line.strip())
-    m = re.search(r"salvo (\S+\.mat)", out)
+    m = re.search(r"saved (\S+\.mat)", out)
     if p.returncode or not m:
         raise RuntimeError("ensaio_ext.py failed:\n" + out[-2000:])
     src = os.path.join(EMBEDDED, m.group(1))
@@ -252,7 +252,7 @@ def metrics(path):
 def check():
     ok = True
     for name in ["ext_ctl.exe", "ext_ctl_acados_N40.exe"]:
-        p = os.path.join(EMBEDDED, "ensaio_real", name)
+        p = os.path.join(EMBEDDED, "pc", name)
         print(f"{'ok ' if os.path.exists(p) else 'MISSING'} {os.path.relpath(p, ROOT)}")
         ok &= os.path.exists(p)
     try:

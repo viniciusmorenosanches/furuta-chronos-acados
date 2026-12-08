@@ -1,6 +1,6 @@
-# Controlador inteiro (CHRONOS, qlpv_mpc, modelo, estimador, controlador) na IRAM/DRAM: no S3 o código quente do
-# MPC (~25 KB, chronos_resolve sozinho 13,6 KB com -O3) não cabe na cache de instruções, e rodando da flash cada
-# iteração de Newton custava ~4x o do ESP32 clássico. Na RAM o tempo também fica determinístico.
+# Whole controller (CHRONOS, qlpv_mpc, model, estimator, controller) in IRAM/DRAM: on the S3 the hot code of the
+# MPC (~25 KB, chronos_resolve alone 13.6 KB with -O3) does not fit in the instruction cache, and running from flash
+# each Newton iteration cost ~4x that of the classic ESP32. In RAM the time is also deterministic.
 [mapping:mpc]
 archive: libmpc.a
 entries:

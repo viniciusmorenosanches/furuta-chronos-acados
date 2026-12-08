@@ -1,18 +1,18 @@
 # Embedded controller and firmware
 
-Firmware of the ESP32-S3 and the C controller used in the experiments. The same C code (`comum/`) runs on the
+Firmware of the ESP32-S3 and the C controller used in the experiments. The same C code (`common/`) runs on the
 board, in single precision, and on the PC, in double precision, for the PC configurations of the campaign. It was
 written by Alison de Oliveira Tristão and is copied here from
 [AlisonTristao/furuta_pendulum_with_chronos](https://github.com/AlisonTristao/furuta_pendulum_with_chronos)
-(commit `0801484`), the version used in the paper. Comments and configuration keys are in Portuguese.
+(commit `0801484`, the version used in the paper), with comments and messages translated to English. Identifiers,
+file names, commands and configuration keys (`ensaio.duracao`, `fisico.L1`, ...) keep their original Portuguese names.
 
 | path | contents |
 |---|---|
-| `comum/` | controller shared by the board and the PC: model, CHRONOS port in C (`chronos.c`), qLPV NMPC (`qlpv_mpc.c`), estimator, acados bridge (`mpc_acados.c`), configuration (`furuta.ini`) |
-| `comum/acados/` | acados code generator (`gera.py`) and the generated N6 solver |
+| `common/` | controller shared by the board and the PC: model, CHRONOS port in C (`chronos.c`), qLPV NMPC (`qlpv_mpc.c`), estimator, acados bridge (`mpc_acados.c`), configuration (`furuta.ini`) |
+| `common/acados/` | acados code generator (`gera.py`) and the generated solvers: `generated/` (N6, firmware) and `generated_N40/` (N40, used by `ext_ctl_acados_N40.exe`) |
 | `firmware/` | ESP-IDF project for the ESP32-S3 (PlatformIO) |
-| `ensaio_real/` | PC side of the experiments: `ext_ctl.c` (controller on the PC) and `ensaio_ext.py` (one run) |
-| `simulacao/acados_N40/` | generated acados solver of the N40 problem, used by `ext_ctl_acados_N40.exe` |
+| `pc/` | PC side of the experiments: `ext_ctl.c` (controller on the PC), `ensaio_ext.py` (one run) and `excita_sim.c` (identification test on the simulated plant) |
 
 ## Hardware
 
@@ -53,7 +53,7 @@ pio run              # build
 pio run -t upload    # flash
 ```
 
-To flash, hold BOOT, press RESET and release BOOT. `comum/furuta.ini` is built into the firmware; the experiment
+To flash, hold BOOT, press RESET and release BOOT. `common/furuta.ini` is built into the firmware; the experiment
 scripts change the keys they need at run time (`ini -set`), so the file does not have to be edited.
 
 ## Commands used by the scripts

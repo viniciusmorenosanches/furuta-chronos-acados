@@ -1,4 +1,4 @@
-# Ambiente esp32s3_bench (além do sdkconfig.debug): travamento vira pânico com backtrace no console
+# esp32s3_bench environment (on top of sdkconfig.debug): a hang becomes a panic with a backtrace on the console
 CONFIG_ESP_TASK_WDT_PANIC=y
 CONFIG_ESP_TASK_WDT_TIMEOUT_S=10
 CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU1=y

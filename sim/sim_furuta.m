@@ -5,7 +5,7 @@ function L = sim_furuta(cfg, nmpc, seed)
 %     nmpc - ChronosFurutaNMPC or AcadosFurutaNMPC (methods reset(x0) and step(x, ref))
 %     seed - > 0 perturbs theta2(0) by +-cfg.plant.pert_th2/2 (rng(seed)); 0 = exact x0
 %
-%   Reproduces the embedded loop (embedded/comum/controlador.c + embedded/comum/planta.c):
+%   Reproduces the embedded loop (embedded/common/controlador.c + embedded/common/planta.c):
 %     - acceleration-commanded plant (the stepper motor imposes theta1''), 1 kHz firmware
 %       loop (saturates a and v, brakes before the arm limit), fixed one-period delay
 %       (the control input computed at sample k acts on [k+1, k+2]);
@@ -79,7 +79,7 @@ end
 
 %% ------------------------------------------------------------------------------------
 function [a, u, C, x, ref, in] = controller_step(C, nmpc, x, t, m, e, Ts)
-% embedded/comum/controlador.c (controlador_passo), without trim, tilted table, re-referencing and rest
+% embedded/common/controlador.c (controlador_passo), without trim, tilted table, re-referencing and rest
 x(2) = x(2) - C.off2;
 if e.estimator                                 % dtheta2 from the model and the applied theta1''
     if isempty(C.est)
@@ -128,7 +128,7 @@ end
 
 %% ------------------------------------------------------------------------------------
 function [P, xm] = plant_step(P, a, m, pl, Ts)
-% embedded/comum/planta.c: 1 kHz firmware loop, rigid arm following the commanded velocity
+% embedded/common/planta.c: 1 kHz firmware loop, rigid arm following the commanded velocity
 if pl.period_delay
     a_app = P.a_queue;  P.a_queue = a;         % this sample's control input acts in the next period
 else

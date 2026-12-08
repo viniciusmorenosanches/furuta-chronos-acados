@@ -1,4 +1,4 @@
-// Gerador de passos do DRV8825: velocidade contínua por acumulador de fase (gptimer), posição por contagem.
+// Step generator of the DRV8825: continuous velocity by phase accumulator (gptimer), position by counting.
 #pragma once
 
 #include <stdbool.h>
@@ -12,10 +12,10 @@ void stepper_init(void);
 void stepper_habilita(bool ligado);
 bool stepper_habilitado(void);
 
-// Velocidade do braço em rad/s (positivo = theta1 crescendo). Satura na taxa máxima do gerador.
+// Arm velocity in rad/s (positive = theta1 increasing). Saturates at the maximum rate of the generator.
 void stepper_velocidade(float rad_s);
-// Velocidade máxima que o gerador consegue (rad/s).
+// Maximum velocity the generator can reach (rad/s).
 float stepper_v_limite(void);
 
-// Passos contados desde o boot (sinal de theta1).
+// Steps counted since boot (sign of theta1).
 int32_t stepper_passos(void);

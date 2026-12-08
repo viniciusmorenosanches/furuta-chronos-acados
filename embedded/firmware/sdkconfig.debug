@@ -1,8 +1,8 @@
-# Ambiente esp32s3_debug: console e logs no USB-Serial-JTAG (a mesma USB nativa) para ver o boot. Quando o
-# TinyUSB sobe, a USB troca para o CDC da TraceKit e o console some: serve para achar travamentos antes disso.
+# esp32s3_debug environment: console and logs on the USB-Serial-JTAG (the same native USB) to see the boot. When
+# TinyUSB starts, the USB switches to the TraceKit CDC and the console goes away: useful to find hangs before that.
 CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
 CONFIG_LOG_DEFAULT_LEVEL_INFO=y
 CONFIG_BOOTLOADER_LOG_LEVEL_INFO=y
 CONFIG_TRACEKIT_LOG_LEVEL_INFO=y
-# pânico: imprime e para (não reinicia), para o backtrace ficar no console
+# panic: print and halt (no restart), so that the backtrace stays on the console
 CONFIG_ESP_SYSTEM_PANIC_PRINT_HALT=y

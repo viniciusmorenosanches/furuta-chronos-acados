@@ -1,9 +1,10 @@
 cmake_minimum_required(VERSION 3.16.0)
-# TraceKit: submódulo git em components/TraceKit (o IDF registra sozinho os componentes dessa pasta). Ela traz o BTP e
-# o TinyShell pelo IDF Component Manager (tags fixas no idf_component.yml dela, baixadas no primeiro build).
-#   git clone --recursive ...   (ou, num clone já feito: git submodule update --init)
+# TraceKit: git submodule in components/TraceKit (the IDF registers the components of this folder by itself). It
+# brings BTP and TinyShell through the IDF Component Manager (fixed tags in its idf_component.yml, downloaded on the
+# first build).
+#   git submodule update --init embedded/firmware/components/TraceKit
 if(NOT EXISTS ${CMAKE_CURRENT_LIST_DIR}/components/TraceKit/CMakeLists.txt)
-    message(FATAL_ERROR "components/TraceKit vazio: rode  git submodule update --init  na raiz do repositório")
+    message(FATAL_ERROR "components/TraceKit is empty: run  git submodule update --init  at the repository root")
 endif()
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 project(furuta_esp32s3 VERSION 0.2.0)

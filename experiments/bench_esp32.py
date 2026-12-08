@@ -56,7 +56,7 @@ def main():
         while time.time() < end:
             time.sleep(1.0)
             out = L.req(op="read_terminal", since=n0)["output"]
-            if "bench: memória" in out or "falha ao criar" in out:   # last line of bench.c
+            if "bench: memory" in out or "failed to create" in out:   # last line of bench.c
                 time.sleep(1.0)
                 out = L.req(op="read_terminal", since=n0)["output"]
                 break

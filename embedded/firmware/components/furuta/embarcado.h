@@ -1,6 +1,6 @@
-// Controle embarcado: o NMPC qLPV (comum/controlador.c, float) roda no núcleo 1, sincronizado com a malha de
-// 1 kHz (controle.c, núcleo 0). Atraso fixo de um período: o θ̈1 calculado com a amostra k é aplicado na
-// amostra k+1. A cada período uma amostra de telemetria vai para uma fila, lida por src/main.cpp (tópico controle).
+// Embedded control: the qLPV NMPC (common/controlador.c, float) runs on core 1, synchronised with the 1 kHz
+// loop (controle.c, core 0). Fixed delay of one period: the θ̈1 computed with sample k is applied at
+// sample k+1. Each period a telemetry sample goes to a queue, read by src/main.cpp (controle topic).
 #pragma once
 
 #include <stdbool.h>
@@ -10,53 +10,53 @@ extern "C" {
 #endif
 
 typedef struct {
-    float t, x[4], u, a, t_calc_ms;   // t do ensaio [s]; x = θ1, θ2, dθ1, dθ2 (dθ2 do estimador)
+    float t, x[4], u, a, t_calc_ms;   // t of the run [s]; x = θ1, θ2, dθ1, dθ2 (dθ2 from the estimator)
     unsigned char n_qp, n_it;
     unsigned short estouros;
-    float trim;                       // trim do zero do θ2 [rad] (controlador.h)
+    float trim;                       // trim of the θ2 zero [rad] (controlador.h)
 } telemetria_t;
 
-// Resultado do último ensaio de controle (furuta -lote).
+// Result of the last control run (furuta -lote).
 typedef struct {
     bool valido;
     int lado;
-    bool partiu;           // o controle chegou a ligar (a condição de partida veio)
-    double t_topo;         // 1ª vez no topo [s desde a partida], < 0 se não chegou
+    bool partiu;           // the control did switch on (the start condition came)
+    double t_topo;         // 1st time at the top [s since the start], < 0 if it did not get there
     int quedas;
-    int pct_topo;          // % do ensaio no topo
-    double duracao;        // quanto rodou [s]
+    int pct_topo;          // % of the run at the top
+    double duracao;        // how long it ran [s]
     double temp_ini, temp_fim;   // driver [°C]
-    const char *motivo;    // por que terminou
+    const char *motivo;    // why it ended
 } ensaio_resultado;
 
 typedef enum { FASE_PARADO, FASE_ESPERA, FASE_RODANDO, FASE_SECO, FASE_BENCH, FASE_SIM } fase_t;
 
-void embarcado_init(void);   // configuração padrão = comum/furuta.ini embutido; tarefa do MPC no núcleo 1
+void embarcado_init(void);   // default configuration = built-in common/furuta.ini; MPC task on core 1
 
-// "secao.chave=valor" (as mesmas chaves do comum/furuta.ini). false se a chave não existir, o valor for inválido ou
-// um ensaio estiver rodando. Vale até o próximo boot (ou embarcado_config_padrao).
+// "secao.chave=valor" (the same keys as common/furuta.ini). false if the key does not exist, the value is invalid or
+// a run is in progress. Holds until the next boot (or embarcado_config_padrao).
 bool embarcado_config(const char *par);
-void embarcado_config_padrao(void);    // volta ao comum/furuta.ini embutido
-// Resumo da configuração em uso (texto de uma linha por grupo). Devolve o tamanho escrito.
+void embarcado_config_padrao(void);    // back to the built-in common/furuta.ini
+// Summary of the configuration in use (one line of text per group). Returns the size written.
 int embarcado_config_texto(char *buf, int n);
-void embarcado_massa(double *m2, double *g);   // da configuração em uso (furuta -ident)
-// O zero do θ2 veio da oscilação (furuta -calibra/-ident): o -start só confere o repouso, sem sobrescrever.
+void embarcado_massa(double *m2, double *g);   // of the configuration in use (furuta -ident)
+// The θ2 zero came from the oscillation (furuta -calibra/-ident): -start only checks the rest, without overwriting.
 void embarcado_zero_calibrado(void);
-// Varredura da inclinação (inclina.c): seção [inclinacao] em uso e, pela seção [fisico], o pêndulo pendurado
-// como oscilador φ̈ = −ωn² φ − k θ̈1. _define guarda os coeficientes medidos (e zera o trim); false com ensaio
-// rodando.
+// Tilt sweep (inclina.c): [inclinacao] section in use and, from the [fisico] section, the hanging pendulum
+// as an oscillator φ̈ = −ωn² φ − k θ̈1. _define stores the measured coefficients (and zeroes the trim); false with a
+// run in progress.
 typedef struct {
     int pontos, ciclos;
     double grava, amplitude;   // [s], [rad]
     double wn, k;              // [rad/s], [1]
-    double seno, cosseno;      // inclinação da mesa em uso [rad]
+    double seno, cosseno;      // table tilt in use [rad]
 } inclinacao_params;
 void embarcado_inclinacao_params(inclinacao_params *p);
-// furuta -auto: lado do swing-up pelo sinal do offset do topo (ensaio.lado_auto · sinal(trim.valor)); 0 = sortear
-// (lado_auto = 0 ou offset zero). embarcado_offset_topo = trim.valor em uso [rad].
-// furuta -excita (excitacao.c): seção [excita] em uso, o [fisico] em uso ({L1, l2, I2, mu2}, m2, g) e a troca dele
-// pelo identificado. _define vale na sessão (como ini -set) e, com grava, também na flash (NVS "furuta"/"fis"),
-// por cima do furuta.ini no boot e no ini -reset até o -excita_esquece. false com ensaio rodando.
+// furuta -auto: swing-up side from the sign of the top offset (ensaio.lado_auto · sign(trim.valor)); 0 = random
+// (lado_auto = 0 or zero offset). embarcado_offset_topo = trim.valor in use [rad].
+// furuta -excita (excitacao.c): [excita] section in use, the [fisico] in use ({L1, l2, I2, mu2}, m2, g) and its
+// replacement by the identified one. _define holds in the session (like ini -set) and, with grava, also in flash
+// (NVS "furuta"/"fis"), on top of furuta.ini at boot and at ini -reset until -excita_esquece. false with a run in progress.
 typedef struct {
     double duracao, amplitude, f_min, f_max, curso;
     int componentes;
@@ -64,38 +64,38 @@ typedef struct {
 void embarcado_excita_cfg(excita_cfg *p);
 void embarcado_fisico(double f[4], double *m2, double *g);
 bool embarcado_fisico_define(const double f[4], bool grava);
-bool embarcado_fisico_esquece(void);   // apaga o da flash (a sessão continua com o que está em uso)
+bool embarcado_fisico_esquece(void);   // erases the one in flash (the session keeps what is in use)
 int embarcado_lado_auto(void);
 double embarcado_offset_topo(void);
-bool embarcado_inclinacao_define(double seno, double cosseno);   // também grava na flash (NVS)
-void embarcado_inclinacao_carrega(void);   // no boot, depois do device.begin(): a da flash, se houver
+bool embarcado_inclinacao_define(double seno, double cosseno);   // also writes it to flash (NVS)
+void embarcado_inclinacao_carrega(void);   // at boot, after device.begin(): the one in flash, if any
 
-// Liga: modo 1 = controle (precisa de READY após o homing; espera a condição de partida do ensaio e então
-// controla por ensaio.duracao); modo 2 = a seco (calcula com os sensores, mas não comanda o motor); modo 3 =
-// benchmark do MPC com a configuração em uso e a planta simulada (não mexe no motor); modo 4 = simulação em tempo
-// real (furuta -sim): o controle do ensaio contra a planta calibrada do sim.exe, com telemetria (não mexe no motor).
-// Modo 5 = controle externo (furuta -ext): como o 1 (homing, partida, zero do θ2, duração, gravação), mas sem MPC
-// aqui: cada amostra k vai no tópico controle e o PC (ensaio_real/ext_ctl, pela ponte TCP do TraceView) devolve o θ̈1 pelo
-// furuta -a, aplicado na amostra k+1. Na telemetria, t_calc = atraso amostra→comando [ms] e estouros = comandos
-// atrasados. EXT_MAX_SEM amostras seguidas sem comando novo encerram o ensaio.
-// Devolve NULL se ligou, ou o motivo da recusa.
+// Switches on: mode 1 = control (needs READY after the homing; waits for the start condition of the run and then
+// controls for ensaio.duracao); mode 2 = dry (computes with the sensors, but does not drive the motor); mode 3 =
+// MPC benchmark with the configuration in use and the simulated plant (does not move the motor); mode 4 = real-time
+// simulation (furuta -sim): the control of the run against the calibrated plant of sim.exe, with telemetry (no motor).
+// Mode 5 = external control (furuta -ext): like 1 (homing, start, θ2 zero, duration, recording), but without the MPC
+// here: each sample k goes in the controle topic and the PC (pc/ext_ctl, through the TCP bridge) returns θ̈1 with
+// furuta -a, applied at sample k+1. In the telemetry, t_calc = delay sample→control input [ms] and estouros = late
+// control inputs. EXT_MAX_SEM consecutive samples without a new control input end the run.
+// Returns NULL if it switched on, or the reason for refusing.
 const char *embarcado_liga(int modo);
-// Comando do PC para a amostra k (θ̈1 [rad/s²] e o torque u [N·m] só para a telemetria). false fora do modo 5.
+// Control input from the PC for sample k (θ̈1 [rad/s²] and the torque u [N·m] only for the telemetry). false outside mode 5.
 bool embarcado_ext_comando(int k, float a, float u);
-// O que o PC precisa para montar a mesma configuração: os ini -set desde o boot e os valores que o firmware muda
-// (flash, homing), como "secao.chave=valor" separados por ';' (para o config_arg do PC).
+// What the PC needs to build the same configuration: the ini -set since boot and the values the firmware changes
+// (flash, homing), as "secao.chave=valor" separated by ';' (for the config_arg of the PC).
 int embarcado_ext_cfg(char *buf, int n);
 void embarcado_desliga(void);
 bool embarcado_ativo(void);
-bool embarcado_ultimo_resultado(ensaio_resultado *r);   // false se ainda não houve ensaio de controle
-void embarcado_ensaio_atual(int *lado, double *duracao);   // ensaio.lado e ensaio.duracao em uso
+bool embarcado_ultimo_resultado(ensaio_resultado *r);   // false if there was no control run yet
+void embarcado_ensaio_atual(int *lado, double *duracao);   // ensaio.lado and ensaio.duracao in use
 fase_t embarcado_fase(void);
 const char *embarcado_fase_nome(fase_t f);
 
-// Próxima amostra de telemetria (espera até espera_ms). false se não chegou nenhuma.
+// Next telemetry sample (waits up to espera_ms). false if none arrived.
 bool embarcado_telemetria(telemetria_t *t, unsigned espera_ms);
 
-// Durante o furuta -sim: o que a planta simulada mede (θ1, θ2, dθ1, dθ2). false fora da simulação.
+// During furuta -sim: what the simulated plant measures (θ1, θ2, dθ1, dθ2). false outside the simulation.
 bool embarcado_sim_leitura(float x[4]);
 
 #ifdef __cplusplus

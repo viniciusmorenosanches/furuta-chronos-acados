@@ -15,7 +15,7 @@
 
 #define PI_F 3.14159265359f
 
-// ------------------------------------------------------------- estado compartilhado (núcleo 0 <-> núcleo 1)
+// ------------------------------------------------------------- shared state (core 0 <-> core 1)
 static portMUX_TYPE s_mux = portMUX_INITIALIZER_UNLOCKED;
 static leitura_t s_leitura;
 static volatile estado_t s_estado = EST_OCIOSO;
@@ -23,16 +23,16 @@ static const char *volatile s_erro = "";
 static volatile bool s_fim_neg, s_fim_pos, s_flt;
 static volatile float s_meio_curso = 0.0f, s_limite = 0.0f;
 
-// pedidos da tarefa de comunicação, consumidos pela malha
+// requests from the communication task, consumed by the loop
 static volatile float s_a_cmd = 0.0f;
 static volatile int64_t s_t_cmd = 0;
 static volatile bool s_novo_cmd = false;
 static volatile bool s_ped_homing, s_ped_origem, s_ped_zera, s_ped_desloca;
 static volatile float s_desloca;
 static volatile int s_ped_hab = -1;
-// movimentos feitos pela própria malha (a 1 kHz, sem o atraso de uma tarefa comandando aceleração): 1 = ir até
-// s_mov_alvo com perfil trapezoidal, 2 = excitação θ̈1 = A cos(w t) por N ciclos (termina parado no mesmo lugar),
-// 3 = multisseno de velocidade (excita.h) gravando θ2 e a velocidade comandada a cada s_grava_dec ms
+// moves made by the loop itself (at 1 kHz, without the delay of a task commanding acceleration): 1 = go to
+// s_mov_alvo with a trapezoidal profile, 2 = excitation θ̈1 = A cos(w t) for N cycles (ends still at the same place),
+// 3 = velocity multisine (excita.h) recording θ2 and the commanded velocity every s_grava_dec ms
 static volatile int s_ped_mov = 0;
 static const excita_sinal *volatile s_sinal;
 static float *s_grava_t2, *s_grava_v;
@@ -41,35 +41,35 @@ static volatile int s_gravadas;
 static volatile float s_mov_alvo, s_mov_A, s_mov_w;
 static volatile int s_mov_ciclos;
 static volatile bool s_movendo = false;
-// a malha aceitou o último pedido de movimento (s_movendo sozinho não basta: um movimento que já começa no alvo, como
-// o vai(0) logo depois do homing, que para a ±1 passo do centro, acaba no mesmo ms em que foi aceito)
+// the loop accepted the last move request (s_movendo alone is not enough: a move that already starts at the target, like
+// the vai(0) right after the homing, which stops at ±1 step from the centre, ends in the same ms it was accepted)
 static volatile bool s_mov_aceito = false;
-// Repouso com o motor solto (controle_solta_braco): corta a corrente pelo EN do DRV8825, que guarda a posição do
-// indexador (religando, o rotor volta ao mesmo micropasso). Só em READY/RUN; nunca religa um driver desligado de
-// verdade (controle_habilita, falha).
+// Rest with the motor released (controle_solta_braco): cuts the current through the EN of the DRV8825, which keeps the
+// indexer position (switched back on, the rotor returns to the same microstep). Only in READY/RUN; never switches back on a driver that was
+// really switched off (controle_habilita, fault).
 static volatile bool s_ped_solta = false;
 static bool s_solta = false;
 static volatile bool s_pronto_init = false;
 
-// amostra para o controle embarcado: a cada s_amostra_ms a malha copia a leitura e acorda a tarefa assinante
+// sample for the embedded control: every s_amostra_ms the loop copies the reading and wakes the subscribed task
 static TaskHandle_t volatile s_assinante = NULL;
 static volatile int s_amostra_ms = 20;
 static leitura_t s_amostra;
-static volatile int64_t s_amostra_us;   // esp_timer do ms em que s_amostra foi lida
+static volatile int64_t s_amostra_us;   // esp_timer of the ms in which s_amostra was read
 static int s_cont_amostra = 0;
 
-// ------------------------------------------------------------- estado da malha (só núcleo 1)
-static float s_v = 0.0f;               // velocidade comandada do braço (rad/s)
-static int64_t s_t_pronto = 0;         // última vez que a malha não estava em PRONTO (us)
-static int32_t s_offset = 0;           // passos em theta1 = 0
-// Passos perdidos: o homing acha as chaves de novo; o centro novo menos o anterior (s_offset) é o que o motor
-// deixou de andar desde o último homing (o firmware conta os passos mandados, não os andados).
-static bool s_centro_ok = false;       // s_offset veio de um homing
-static bool s_solto = false;           // o driver desligou desde o último homing (o braço pode ter sido mexido)
+// ------------------------------------------------------------- loop state (core 1 only)
+static float s_v = 0.0f;               // commanded arm velocity (rad/s)
+static int64_t s_t_pronto = 0;         // last time the loop was not in PRONTO (us)
+static int32_t s_offset = 0;           // steps at theta1 = 0
+// Lost steps: the homing finds the switches again; the new centre minus the previous one (s_offset) is what the motor
+// did not move since the last homing (the firmware counts the steps sent, not the steps made).
+static bool s_centro_ok = false;       // s_offset came from a homing
+static bool s_solto = false;           // the driver went off since the last homing (the arm may have been moved)
 static volatile bool s_desvio_ok = false, s_desvio_solto = false;
 static volatile int32_t s_desvio = 0;
 static int s_erros_enc = 0;
-static int s_mov = 0, s_mov_k = 0;     // movimento em curso (s_ped_mov) e ms desde o início
+static int s_mov = 0, s_mov_k = 0;     // move in progress (s_ped_mov) and ms since its start
 
 typedef struct {
     gpio_num_t pino;
@@ -107,7 +107,7 @@ static void falha(const char *msg)
     s_solto = true;
 }
 
-#define MOV_TAU 0.05f   // no fim da ida a uma posição: v = erro / tau (chega sem passar do ponto)
+#define MOV_TAU 0.05f   // at the end of a move to a position: v = error / tau (arrives without overshoot)
 
 static void fim_mov(void)
 {
@@ -115,7 +115,7 @@ static void fim_mov(void)
     s_movendo = false;
 }
 
-// Um ms de movimento da malha (s_mov). Devolve a velocidade nova; acaba o movimento quando chega.
+// One ms of a loop move (s_mov). Returns the new velocity; ends the move when it arrives.
 static float malha_movimento(float theta1, float dt)
 {
     float v = s_v;
@@ -123,7 +123,7 @@ static float malha_movimento(float theta1, float dt)
         float e = s_mov_alvo - theta1;
         float mag = fminf(fminf(HOMING_V, sqrtf(2.0f * HOMING_A * fabsf(e))), fabsf(e) / MOV_TAU);
         v = rampa(s_v, copysignf(mag, e), HOMING_A * dt);
-        if (fabsf(e) < 0.003f && fabsf(v) < 0.06f) {   // 0,003 rad = ~1,5 passo
+        if (fabsf(e) < 0.003f && fabsf(v) < 0.06f) {   // 0.003 rad = ~1.5 step
             v = 0.0f;
             fim_mov();
         }
@@ -139,13 +139,13 @@ static float malha_movimento(float theta1, float dt)
     } else {
         float t = (float)(++s_mov_k) * dt, w = s_mov_w;
         if (t < (float)s_mov_ciclos * 6.28318530718f / w) {
-            v = s_mov_A / w * sinf(w * t);              // integral exata de A cos(w t): sem deriva
+            v = s_mov_A / w * sinf(w * t);              // exact integral of A cos(w t): no drift
         } else {
-            v = 0.0f;                                   // a integral volta a zero: tira o resíduo do float
+            v = 0.0f;                                   // the integral goes back to zero: removes the float residue
             fim_mov();
         }
     }
-    float parada = v * v / (2.0f * A_MAX);              // mesmos limites de software do malha_rodando
+    float parada = v * v / (2.0f * A_MAX);              // same software limits as malha_rodando
     if ((v > 0 && theta1 + parada >= s_limite) || (v < 0 && theta1 - parada <= -s_limite)) {
         v = rampa(s_v, 0.0f, A_MAX * dt);
         fim_mov();
@@ -153,7 +153,7 @@ static float malha_movimento(float theta1, float dt)
     return v;
 }
 
-// Integra a aceleração pedida, freando antes dos limites de software (distância de parada com A_MAX).
+// Integrates the requested acceleration, braking before the software limits (stopping distance with A_MAX).
 static float malha_rodando(float theta1, float dt)
 {
     float a = s_a_cmd;
@@ -175,7 +175,7 @@ static void processa_pedidos(int32_t passos)
         s_v = 0.0f;
         stepper_habilita(ligar);
         if (!ligar) s_solto = true;
-        s_estado = EST_OCIOSO;          // com o driver desligado o braço pode ter sido movido: refazer homing
+        s_estado = EST_OCIOSO;          // with the driver off the arm may have been moved: redo the homing
         s_erro = "";
     }
     if (s_ped_zera) {
@@ -190,7 +190,7 @@ static void processa_pedidos(int32_t passos)
         s_ped_origem = false;
         if (s_estado != EST_HOMING && s_estado != EST_RODANDO) {
             s_offset = passos;
-            s_centro_ok = false;            // origem manual: não é um centro de homing
+            s_centro_ok = false;            // manual origin: not a homing centre
             s_meio_curso = LIM_SEM_HOMING_RAD;
             s_limite = LIM_SEM_HOMING_RAD;
             s_v = 0.0f;
@@ -237,10 +237,10 @@ static void tarefa(void *arg)
         .pull_down_en = !FIM_PULL_UP,
     };
     gpio_config(&in);
-    // nFAULT é dreno aberto: pull-up interno (no S3 todo pino tem; no ESP32 o GPIO34 não tinha e era só externo)
+    // nFAULT is open drain: internal pull-up (on the S3 every pin has one; on the ESP32 GPIO34 did not and it was external only)
     gpio_config_t flt = {.pin_bit_mask = 1ULL << PIN_FLT, .mode = GPIO_MODE_INPUT, .pull_up_en = GPIO_PULLUP_ENABLE};
     gpio_config(&flt);
-    ESP_LOGI(TAG, "entradas ok, laço de %d Hz", CTRL_HZ);
+    ESP_LOGI(TAG, "inputs ok, loop at %d Hz", CTRL_HZ);
     s_pronto_init = true;
 
     const float dt = 1.0f / CTRL_HZ;
@@ -250,14 +250,14 @@ static void tarefa(void *arg)
         int32_t passos = stepper_passos();
         processa_pedidos(passos);
 
-        // sensores
+        // sensors
         if (encoder_ok()) {
             if (encoder_atualiza(dt)) s_erros_enc = 0;
             else if (++s_erros_enc >= ENC_ERROS_MAX && s_estado != EST_FALHA) falha("ENCODER_I2C");
         }
         bool fneg = debounce(&s_chave_neg), fpos = debounce(&s_chave_pos);
-        // nFAULT filtrado: cada leitura em 0 soma, cada em 1 desconta. Um pico de ruído do motor não derruba o ensaio;
-        // falha de verdade (subtensão fica em 0; sobrecorrente volta a cada 1,6 ms) acumula em poucos ms
+        // filtered nFAULT: each reading at 0 adds, each at 1 subtracts. A noise spike from the motor does not abort the run;
+        // a real fault (undervoltage stays at 0; overcurrent comes back every 1.6 ms) adds up in a few ms
         static int cont_flt = 0;
         if (USA_PINO_FALHA && gpio_get_level(PIN_FLT) == 0) cont_flt++;
         else if (cont_flt > 0) cont_flt--;
@@ -270,7 +270,7 @@ static void tarefa(void *arg)
 
         if (flt && stepper_habilitado()) falha("DRV8825_FAULT");
         int64_t agora = esp_timer_get_time();
-        if (s_estado != EST_PRONTO) s_t_pronto = agora;   // conta o tempo parado em PRONTO
+        if (s_estado != EST_PRONTO) s_t_pronto = agora;   // counts the time stopped in PRONTO
 
         switch (s_estado) {
         case EST_HOMING: {
@@ -297,15 +297,15 @@ static void tarefa(void *arg)
         case EST_RODANDO:
             s_novo_cmd = false;
             if (esp_timer_get_time() - s_t_cmd > WATCHDOG_MS * 1000LL) {
-                s_estado = EST_PRONTO;      // sem comando: freia em PRONTO
+                s_estado = EST_PRONTO;      // no control input: brakes in PRONTO
                 s_v = rampa(s_v, 0.0f, A_MAX * dt);
             } else {
                 s_v = malha_rodando(theta1, dt);
             }
             break;
         case EST_PRONTO:
-            if (s_novo_cmd) {               // primeiro comando da malha externa
-                fim_mov();                  // o controle tem prioridade sobre um movimento da malha
+            if (s_novo_cmd) {               // first control input of the external loop
+                fim_mov();                  // the control has priority over a move of the loop
                 s_novo_cmd = false;
                 s_estado = EST_RODANDO;
                 s_v = malha_rodando(theta1, dt);
@@ -313,12 +313,12 @@ static void tarefa(void *arg)
             }
             if (s_mov) {
                 s_v = malha_movimento(theta1, dt);
-                s_t_pronto = agora;         // movendo não é ocioso
+                s_t_pronto = agora;         // moving is not idle
                 break;
             }
             s_v = rampa(s_v, 0.0f, A_MAX * dt);
             if (agora - s_t_pronto > DESLIGA_OCIOSO_MS * 1000LL && s_v == 0.0f) {
-                stepper_habilita(false);    // parado sem uso: desliga o driver (esquenta); refazer o homing
+                stepper_habilita(false);    // stopped and unused: switches the driver off (it heats up); redo the homing
                 s_solto = true;
                 s_estado = EST_OCIOSO;
             }
@@ -336,11 +336,11 @@ static void tarefa(void *arg)
             bool quer = s_ped_solta && ativo;
             if (quer != s_solta) {
                 s_solta = quer;
-                if (quer || ativo) stepper_habilita(!quer);   // saiu de RUN/READY: fica como o resto deixou
+                if (quer || ativo) stepper_habilita(!quer);   // left RUN/READY: stays as the rest left it
             }
             if (s_solta) s_v = 0.0f;
         }
-        // chave acionada fora do homing = os limites de software falharam
+        // switch triggered outside the homing = the software limits failed
         if ((s_estado == EST_RODANDO || s_estado == EST_PRONTO) && (fneg || fpos))
             falha(fneg ? "FIM_DE_CURSO_NEG" : "FIM_DE_CURSO_POS");
 
@@ -349,7 +349,7 @@ static void tarefa(void *arg)
         stepper_velocidade(s_v);
 
         leitura_t x = {theta1, encoder_angulo(), s_v, encoder_velocidade()};
-        // excitação (mov 3): grava θ2 lido neste ms e a velocidade que sai agora, sem o atraso de uma tarefa
+        // excitation (mov 3): records θ2 read in this ms and the velocity going out now, without the delay of a task
         if (s_mov == 3 && s_mov_k % s_grava_dec == 0 && s_gravadas < s_grava_max) {
             s_grava_t2[s_gravadas] = x.t2;
             s_grava_v[s_gravadas] = x.dt1;
@@ -358,7 +358,7 @@ static void tarefa(void *arg)
         taskENTER_CRITICAL(&s_mux);
         s_leitura = x;
         taskEXIT_CRITICAL(&s_mux);
-        gravador_rapida(agora, &x, s_a_cmd);   // furuta -grava: a 1 kHz na PSRAM durante o ensaio
+        gravador_rapida(agora, &x, s_a_cmd);   // furuta -grava: at 1 kHz in PSRAM during the run
 
         TaskHandle_t ass = s_assinante;
         if (ass && ++s_cont_amostra >= s_amostra_ms) {
@@ -391,8 +391,8 @@ int64_t controle_amostra_us(void) { return s_amostra_us; }
 
 void controle_init(void)
 {
-    // núcleo 0: a malha e a ISR do gerador de passos (criada em stepper_init, dentro da tarefa) ficam longe do
-    // MPC, que tem o núcleo 1 só para ele (embarcado.c)
+    // core 0: the loop and the ISR of the step generator (created in stepper_init, inside the task) stay away from the
+    // MPC, which has core 1 to itself (embarcado.c)
     xTaskCreatePinnedToCore(tarefa, "controle", 4096, NULL, configMAX_PRIORITIES - 2, NULL, 0);
     while (!s_pronto_init) vTaskDelay(1);
 }
@@ -425,7 +425,7 @@ bool controle_acel(float a)
     if (e != EST_PRONTO && e != EST_RODANDO) return false;
     s_a_cmd = a;
     s_t_cmd = esp_timer_get_time();
-    s_novo_cmd = true;                    // a malha passa de PRONTO para RODANDO
+    s_novo_cmd = true;                    // the loop goes from PRONTO to RODANDO
     return true;
 }
 
@@ -434,7 +434,7 @@ static bool pede_mov(int tipo)
     if (s_estado != EST_PRONTO) return false;
     s_mov_aceito = false;
     s_ped_mov = tipo;
-    while (s_ped_mov) vTaskDelay(1);      // a malha aceita (ou recusa) no próximo ms
+    while (s_ped_mov) vTaskDelay(1);      // the loop accepts (or refuses) in the next ms
     return s_mov_aceito;
 }
 
@@ -450,8 +450,8 @@ bool controle_excita(float A, float w, int ciclos)
     return controle_teste_motor(A, w, ciclos);
 }
 
-// Mesma senoide sem o limite A_MAX (até 1500 rad/s²; V_MAX e os limites de software continuam): mede até onde o
-// motor segue sem perder passos (furuta -teste_motor; o homing seguinte mostra os passos perdidos).
+// Same sinusoid without the A_MAX limit (up to 1500 rad/s²; V_MAX and the software limits stay): measures how far the
+// motor follows without losing steps (furuta -teste_motor; the next homing shows the lost steps).
 bool controle_teste_motor(float A, float w, int ciclos)
 {
     if (!(w > 1.0f && w < 100.0f) || ciclos < 1 || ciclos > 20 || fabsf(A) > 1500.0f) return false;
@@ -488,7 +488,7 @@ bool controle_homing(void)
 {
     if (s_estado == EST_RODANDO) return false;
     s_ped_homing = true;
-    while (s_ped_homing) vTaskDelay(1);   // espera a malha aceitar (estado vira HOMING)
+    while (s_ped_homing) vTaskDelay(1);   // waits for the loop to accept (the state becomes HOMING)
     return true;
 }
 

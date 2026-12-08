@@ -42,14 +42,14 @@ hom_status_t homing_passo(int32_t passos, bool fim_neg, bool fim_pos, float v, h
     if (andado > HOMING_CURSO_MAX) return erro("CURSO_MAX_SEM_CHAVE", saida);
 
     switch (s_fase) {
-    case LIBERA:                       // começa com uma chave apertada: sai dela devagar
+    case LIBERA:                       // starts with a switch pressed: leaves it slowly
         if (fim_neg && fim_pos) return erro("DUAS_CHAVES_ATIVAS", saida);
         if (fim_neg) saida->v_alvo = HOMING_V / 2;
         else if (fim_pos) saida->v_alvo = -HOMING_V / 2;
         else muda(BUSCA_NEG, passos);
         break;
     case BUSCA_NEG:
-        if (fim_pos) return erro("CHAVE_POS_ANDANDO_NEG(DIR_SINAL ou pinos trocados?)", saida);
+        if (fim_pos) return erro("CHAVE_POS_ANDANDO_NEG(DIR_SINAL or swapped pins?)", saida);
         saida->v_alvo = -HOMING_V;
         if (fim_neg) {
             s_neg = passos;
@@ -72,7 +72,7 @@ hom_status_t homing_passo(int32_t passos, bool fim_neg, bool fim_pos, float v, h
             muda(CENTRO, passos);
         }
         break;
-    case CENTRO: {                     // perfil trapezoidal até o meio do curso
+    case CENTRO: {                     // trapezoidal profile to the middle of the travel
         if (fim_neg || fim_pos) {
             if (fabsf((float)(passos - s_inicio_fase)) / PASSOS_POR_RAD > 0.2f)
                 return erro("CHAVE_ATIVA_INDO_AO_CENTRO", saida);
